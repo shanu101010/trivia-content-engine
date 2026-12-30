@@ -5,14 +5,18 @@ from openai import OpenAI
 MODEL = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
 BASE = os.getenv("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/")
 
-def ask(prompt):
+def ask(prompt, key):
     client = OpenAI(api_key=os.environ["GEMINI_API_KEY"], base_url=BASE,
                     max_retries=1, timeout=45)
     r = client.chat.completions.create(
         model=MODEL, reasoning_effort="low",
         response_format={"type": "json_object"},
         messages=[{"role": "user", "content": prompt}])
-    return json.loads(r.choices[0].message.content)
+    data = json.loads(r.choices[0].message.content)
+    # The model may return {key: [...]}, [{key: [...]}] or a bare list
+    if isinstance(data, list) and data and key in data[0]:
+        data = data[0]
+    return data[key] if isinstance(data, dict) else data
 
 @lru_cache(maxsize=32)
 def source(topic):
@@ -34,7 +38,7 @@ def generate(topic, n=5, version="v2", liked=(), disliked=()):
               f"SOURCE:\n{source(topic)}\n")
     if liked: p += f"Players liked questions like: {list(liked)[-5:]}\n"
     if disliked: p += f"Players disliked: {list(disliked)[-5:]}\n"
-    qs = [q for q in ask(p + FORMAT)["questions"]
+    qs = [q for q in ask(p + FORMAT, "questions")
           if len(set(q["options"])) == 4 and q["answer"] in q["options"]]
     for q in qs:
         random.shuffle(q["options"])
@@ -46,7 +50,7 @@ def judge(topic, qs):
     out = ask("Answer each question using the SOURCE plus well-established knowledge. "
         "Flag it ambiguous if zero or several options fit, or you are unsure.\n"
         f"SOURCE:\n{source(topic)}\nQUESTIONS:\n{json.dumps(blind)}\n"
-        'Return JSON: {"results":[{"id":int,"answer":str,"ambiguous":bool}]}')
-    got = {r["id"]: r for r in out["results"]}
+        'Return JSON: {"results":[{"id":int,"answer":str,"ambiguous":bool}]}', "results")
+    got = {r["id"]: r for r in out}
     return [i in got and not got[i]["ambiguous"] and got[i]["answer"] == q["answer"]
             for i, q in enumerate(qs)]
