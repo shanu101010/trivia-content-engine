@@ -6,10 +6,16 @@
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Pixelify Sans',monospace}
-html,body{background:#0d0b1e !important;overflow-x:hidden}
+html,body{
+  background:#0d0b1e !important;
+  overflow:hidden;
+  height:100%;
+}
 #app{
   position:relative;
-  min-height:580px;
+  height:100dvh;
+  max-height:100vh;
+  min-height:480px;
   display:flex;
   flex-direction:column;
   color:#fff;
@@ -17,11 +23,11 @@ html,body{background:#0d0b1e !important;overflow-x:hidden}
   overflow:hidden;
 }
 
-/* 3D Interactive Marigold Toran */
+/* 3D Interactive Marigold Toran — locked at top */
 .toran{
   position:relative;
-  height:74px;
-  flex:none;
+  height:68px;
+  flex:0 0 68px;
   width:100%;
   z-index:10;
   cursor:pointer;
@@ -40,20 +46,24 @@ html,body{background:#0d0b1e !important;overflow-x:hidden}
   image-rendering:pixelated;
 }
 
-/* Main game stage */
+/* Main game stage — flexes & scrolls internally so toran & road NEVER get pushed */
 #game{
-  flex:1;
+  flex:1 1 auto;
+  min-height:0;
+  overflow-y:auto;
   width:min(1040px,100%);
-  margin:auto;
-  padding:16px 20px;
+  margin:0 auto;
+  padding:8px 16px;
   display:flex;
   flex-direction:column;
   justify-content:center;
-  gap:14px;
+  gap:10px;
   z-index:5;
+  scrollbar-width:thin;
+  scrollbar-color:#ff4fa3 transparent;
 }
 h1{
-  font-size:clamp(2.8rem,8vw,5.4rem);
+  font-size:clamp(2.2rem,6.5vw,4.6rem);
   line-height:1;
   text-align:center;
   color:#ff4fa3;
@@ -61,98 +71,99 @@ h1{
   animation:titlePop .5s steps(4);
 }
 h2,p{text-align:center}
-h2{font-size:1.75rem;color:#ffd23f}
-p{font-family:system-ui,sans-serif;font-size:clamp(1rem,2vw,1.2rem);line-height:1.45;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.55)}
+h2{font-size:clamp(1.25rem,3vw,1.65rem);color:#ffd23f}
+p{font-family:system-ui,sans-serif;font-size:clamp(.92rem,1.8vw,1.1rem);line-height:1.35;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.55)}
 
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 button{
   font-family:system-ui,sans-serif;
-  padding:12px 14px;
-  min-height:54px;
-  border:4px solid #fff;
+  padding:10px 12px;
+  min-height:46px;
+  border:3px solid #fff;
   background:#ff4fa3;
   color:#fff;
-  font-size:clamp(1rem,1.8vw,1.2rem);
+  font-size:clamp(.92rem,1.6vw,1.1rem);
   font-weight:700;
   cursor:pointer;
-  box-shadow:6px 6px 0 #2fe08a;
+  box-shadow:5px 5px 0 #2fe08a;
   transition:transform .12s steps(2), box-shadow .12s steps(2), background .15s;
   overflow-wrap:anywhere;
 }
-button:hover:enabled{transform:translate(-3px,-3px);box-shadow:9px 9px 0 #2fe08a}
-button:active:enabled{transform:translate(4px,4px);box-shadow:none}
+button:hover:enabled{transform:translate(-2px,-2px);box-shadow:7px 7px 0 #2fe08a}
+button:active:enabled{transform:translate(3px,3px);box-shadow:none}
 
-.tile{min-height:110px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-.tile span{font-size:2.2rem;transition:transform .2s steps(3)}
-.tile:hover span{transform:scale(1.2) rotate(-6deg)}
+.tile{min-height:clamp(76px,13vh,110px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.tile span{font-size:clamp(1.6rem,3.5vw,2.1rem);transition:transform .2s steps(3)}
+.tile:hover span{transform:scale(1.18) rotate(-6deg)}
 .tile.mixed{
   grid-column:1/-1;
-  min-height:72px;
+  min-height:clamp(54px,9vh,68px);
   flex-direction:row;
-  gap:12px;
+  gap:10px;
   background:#ff8a00;
-  box-shadow:6px 6px 0 #ff4fa3;
+  box-shadow:5px 5px 0 #ff4fa3;
 }
-.tile.mixed:hover{box-shadow:9px 9px 0 #ffd23f}
+.tile.mixed:hover{box-shadow:7px 7px 0 #ffd23f}
 
 header{
   font-family:system-ui,sans-serif;
   display:flex;
   justify-content:space-between;
   align-items:center;
-  font-size:clamp(1rem,2vw,1.25rem);
+  font-size:clamp(.9rem,1.8vw,1.15rem);
   font-weight:700;
   color:#2fe08a;
   text-shadow:0 2px 4px rgba(0,0,0,.6);
+  flex-shrink:0;
 }
 .badge{
   display:inline-block;
-  padding:2px 8px;
+  padding:2px 7px;
   background:#5b5bff;
   color:#fff;
   border:2px solid #fff;
-  font-size:.82rem;
-  margin-left:8px;
+  font-size:.75rem;
+  margin-left:6px;
   vertical-align:middle;
 }
-.time{height:16px;border:3px solid #fff;background:rgba(13,11,30,.55);overflow:hidden}
+.time{height:12px;border:3px solid #fff;background:rgba(13,11,30,.55);overflow:hidden;flex-shrink:0}
 .time i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff8a00);transition:width .1s linear}
 
-.play{display:grid;gap:16px}
-.opts{display:grid;gap:10px;align-content:center}
+.play{display:grid;gap:12px;min-height:0}
+.opts{display:grid;gap:8px;align-content:center}
 #card{
   font-family:system-ui,sans-serif;
-  min-height:150px;
+  min-height:clamp(100px,18vh,160px);
   background:#ffd9ec;
   color:#2b0a3d;
-  border:6px solid #ff4fa3;
-  box-shadow:10px 10px 0 #5b5bff;
-  padding:20px;
+  border:5px solid #ff4fa3;
+  box-shadow:8px 8px 0 #5b5bff;
+  padding:14px 16px;
   display:grid;
   place-items:center;
   text-align:center;
-  font-size:clamp(1.2rem,2.3vw,1.7rem);
+  font-size:clamp(1.05rem,2.1vw,1.5rem);
   font-weight:700;
-  line-height:1.35;
+  line-height:1.3;
   touch-action:pan-y;
   animation:cardIn .35s steps(4);
 }
-.opts button{background:#1b1740}
+.opts button{background:#1b1740;min-height:44px;padding:8px 10px}
 .opts button.ok{background:#12a15e;animation:popOk .35s steps(3)}
 .opts button.no{background:#e0284f;animation:shake .3s steps(3)}
 
-.center{text-align:center;display:grid;gap:14px;justify-items:center}
-.center b{font-size:5rem;color:#ff4fa3;text-shadow:4px 4px 0 #2fe08a}
+.center{text-align:center;display:grid;gap:10px;justify-items:center}
+.center b{font-size:clamp(3rem,8vw,4.5rem);color:#ff4fa3;text-shadow:4px 4px 0 #2fe08a}
 .spin{animation:hop .55s steps(2) infinite;display:inline-block}
 
-/* === ROAD + AUTO + SEATED GIRL (SMOOTH 10s CYCLE, FAST EXIT) === */
+/* === ROAD + AUTO + SEATED GIRL — locked at bottom === */
 .road{
   position:relative;
-  height:126px;
-  flex:none;
-  border-bottom:24px solid #5b5bff;
+  height:112px;
+  flex:0 0 112px;
+  border-bottom:22px solid #5b5bff;
   box-shadow:inset 0 -8px 0 #2fe08a;
-  overflow:visible;
+  overflow:hidden;
   z-index:6;
 }
 
@@ -226,10 +237,10 @@ header{
   box-shadow:4px 4px 0 #ff4fa3;
   padding:4px 9px;
   font-family:'Pixelify Sans',monospace;
-  font-size:.9rem;
+  font-size:.88rem;
   font-weight:700;
   white-space:nowrap;
-  margin-bottom:6px;
+  margin-bottom:5px;
   margin-left:8px;
   transition:transform .18s steps(3), background .18s;
 }
@@ -243,16 +254,9 @@ header{
 }
 .bubble.cheer{
   background:#ffd23f;
-  transform:scale(1.08);
+  transform:scale(1.06);
 }
 
-/* Synchronized 10s cycle:
-   0-22%: Girl stands breathing & waving on left saying "Bhaiyya!", auto rolls in from right
-   22-34%: Auto pauses right beside her
-   24-33%: Girl walks over & steps up smoothly into the open cabin
-   33-56%: Seated girl sits visibly inside while auto zips off FAST to the left!
-   56-91%: Road is clear while auto exits
-   91-100%: Girl reappears standing on the left saying "Bhaiyya!" */
 @keyframes autoRide{
   0%      { left:calc(100% + 60px); }
   22%     { left:56px; }
@@ -282,27 +286,27 @@ header{
 @keyframes puffRight{0%{transform:translate(0,0) scale(.6);opacity:.9}100%{transform:translate(18px,-10px) scale(1.6);opacity:0}}
 @keyframes hop{50%{transform:translateY(-14px)}}
 @keyframes girlHop{50%{transform:translateY(-12px)}}
-@keyframes cardIn{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
-@keyframes titlePop{from{transform:scale(.88);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes titlePop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes popOk{50%{transform:scale(1.04)}}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 
 @media(min-width:800px){
   .grid.topics{grid-template-columns:repeat(4,1fr)}
   .play{grid-template-columns:1fr 1fr;align-items:stretch}
-  #card{font-size:1.75rem}
+  #card{font-size:1.45rem}
 }
 @media(max-width:799px){
   .opts{grid-template-columns:1fr 1fr}
-  .opts button{font-size:.95rem}
+  .opts button{font-size:.9rem;min-height:42px}
 }
 @media(max-width:480px){
-  #game{padding:12px;gap:10px}
-  h1{font-size:2.9rem}
-  #card{min-height:130px;padding:14px}
-  .road{height:116px}
-  .toran{height:62px}
-  .bubble{font-size:.78rem}
+  .toran{height:58px;flex:0 0 58px}
+  .road{height:102px;flex:0 0 102px}
+  #game{padding:6px 10px;gap:8px}
+  h1{font-size:2.3rem}
+  #card{min-height:90px;padding:10px 12px;font-size:.98rem}
+  .bubble{font-size:.76rem;padding:3px 7px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -364,7 +368,7 @@ function spawnConfetti(){
   const wrap = document.getElementById('toran');
   const cv = document.getElementById('toran-canvas');
   const ctx = cv.getContext('2d');
-  let W = 0, H = 74, dpr = 1;
+  let W = 0, H = 68, dpr = 1;
   let beads = [], petals = [];
   let pointer = {px:-999, py:-999};
 
@@ -375,7 +379,7 @@ function spawnConfetti(){
   function resize(){
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = wrap.clientWidth || 800;
-    H = wrap.clientHeight || 74;
+    H = wrap.clientHeight || 68;
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -386,11 +390,11 @@ function spawnConfetti(){
     for(let i = 0; i < count; i++){
       const x = i * spacing;
       const t = i / Math.max(1, count - 1);
-      const sag = Math.abs(Math.sin(t * Math.PI * swags)) * 20;
+      const sag = Math.abs(Math.sin(t * Math.PI * swags)) * 18;
       const isBell = i % 3 === 1;
       beads.push({
         anchorX: x, anchorY: 6,
-        len: 15 + sag,
+        len: 14 + sag,
         angle: 0, vel: 0,
         r: isBell ? 10 : 12,
         isBell, phase: i * 0.7
@@ -672,7 +676,9 @@ addEventListener('message',e=>{
   if(a.questions.length){qs=a.questions;i=score=right=0;show()}else home(a.error);
 });
 send('componentReady',{apiVersion:1});
-new ResizeObserver(()=>send('setFrameHeight',{height:document.getElementById('app').offsetHeight})).observe(document.getElementById('app'));
+const sendHeight=()=>send('setFrameHeight',{height:Math.max(480,window.parent!==window?Math.min(720,Math.max(520,window.screen.height*0.82)):window.innerHeight)});
+window.addEventListener('resize',sendHeight);
+sendHeight();
 </script>
 </body>
 </html>
