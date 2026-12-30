@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18' shape-rendering='crispEdges'%3E%3Crect x='7' y='1' width='11' height='2' fill='%23111'/%3E%3Crect x='5' y='3' width='14' height='4' fill='%239b8b7a'/%3E%3Crect x='4' y='7' width='3' height='4' fill='%23b5bcc2'/%3E%3Crect x='11' y='3' width='2' height='10' fill='%23111'/%3E%3Crect x='16' y='3' width='6' height='7' fill='%239b8b7a'/%3E%3Crect x='3' y='8' width='2' height='2' fill='%23e88c3a'/%3E%3Crect x='2' y='10' width='3' height='3' fill='%232e3538'/%3E%3Crect x='1' y='12' width='21' height='2' fill='%23111'/%3E%3Crect x='3' y='10' width='6' height='3' fill='%2328b85c'/%3E%3Crect x='14' y='9' width='8' height='4' fill='%2328b85c'/%3E%3Crect x='21' y='10' width='1' height='2' fill='%238c1d18'/%3E%3Crect x='3' y='13' width='4' height='4' fill='%231d2b26'/%3E%3Crect x='4' y='14' width='2' height='2' fill='%239aa5a0'/%3E%3Crect x='17' y='13' width='4' height='4' fill='%231d2b26'/%3E%3Crect x='18' y='14' width='2' height='2' fill='%239aa5a0'/%3E%3C/svg%3E">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Pixelify Sans',monospace}
@@ -146,24 +145,25 @@ header{
 .center b{font-size:5rem;color:#ff4fa3;text-shadow:4px 4px 0 #2fe08a}
 .spin{animation:hop .55s steps(2) infinite;display:inline-block}
 
-/* Road + Rickshaw + Girl */
+/* Road + Auto Boarding/Exit Loop (front green side faces the girl on the left) */
 .road{
   position:relative;
-  height:104px;
+  height:112px;
   flex:none;
   border-bottom:24px solid #5b5bff;
   box-shadow:inset 0 -8px 0 #2fe08a;
   overflow:visible;
   z-index:6;
 }
+
 .auto-wrap{
   position:absolute;
   bottom:2px;
-  left:-140px;
-  animation:drive 10s linear infinite;
+  left:calc(100% + 60px);
   display:flex;
   align-items:flex-end;
   z-index:2;
+  animation:autoRide 9s ease-in-out infinite;
 }
 .auto-wrap svg{
   animation:rumble .28s steps(2) infinite;
@@ -176,22 +176,30 @@ header{
   width:10px;
   height:10px;
   background:#ffffffb8;
-  animation:puffOut .6s steps(3) infinite;
+  animation:puffRight .6s steps(3) infinite;
 }
+
 .girl-wrap{
   position:absolute;
-  right:14px;
+  left:18px;
   bottom:2px;
   display:flex;
-  align-items:flex-end;
-  gap:8px;
+  flex-direction:column;
+  align-items:flex-start;
   z-index:4;
+  animation:girlBoard 9s ease-in-out infinite;
 }
 .girl-wrap svg{
   filter:drop-shadow(0 4px 0 rgba(0,0,0,.35));
-  transition:transform .2s steps(2);
 }
-.girl-wrap.cheer svg{animation:girlHop .4s steps(2) 2}
+.girl-wrap.cheer{
+  animation:none !important;
+  opacity:1 !important;
+  transform:translateY(-8px) !important;
+}
+.girl-wrap.cheer svg{
+  animation:girlHop .4s steps(2) 2;
+}
 
 .bubble{
   position:relative;
@@ -199,31 +207,49 @@ header{
   color:#111;
   border:3px solid #111;
   box-shadow:4px 4px 0 #ff4fa3;
-  padding:6px 10px;
+  padding:4px 9px;
   font-family:'Pixelify Sans',monospace;
-  font-size:.95rem;
+  font-size:.9rem;
   font-weight:700;
   white-space:nowrap;
-  margin-bottom:48px;
+  margin-bottom:6px;
+  margin-left:14px;
   transition:transform .18s steps(3), background .18s;
 }
 .bubble:after{
   content:'';
   position:absolute;
-  right:-9px;
-  bottom:6px;
+  left:10px;
+  bottom:-10px;
   border:5px solid transparent;
-  border-left-color:#111;
+  border-top-color:#111;
 }
 .bubble.cheer{
   background:#ffd23f;
-  transform:scale(1.1) translateY(-4px);
+  transform:scale(1.1);
 }
 
-/* Animations */
-@keyframes drive{from{left:-140px}to{left:calc(100% + 40px)}}
+/* Synchronized 9s cycle:
+   0-20%: Girl stands on left saying "Bhaiyya!", auto drives in from right facing left
+   20-36%: Auto pauses right beside her
+   25-35%: Girl hops in (shrinks & fades into auto)
+   36-88%: Auto drives off the left side of the screen
+   88-100%: Cycle resets — girl stands back on left saying "Bhaiyya!" */
+@keyframes autoRide{
+  0%   { left:calc(100% + 60px); }
+  20%  { left:54px; }
+  36%  { left:54px; }
+  88%  { left:-150px; }
+  100% { left:-150px; }
+}
+@keyframes girlBoard{
+  0%,22%  { opacity:1; transform:translate(0,0) scale(1); }
+  30%     { opacity:1; transform:translate(22px,-8px) scale(.85); }
+  35%,87% { opacity:0; transform:translate(30px,-4px) scale(.3); }
+  92%,100%{ opacity:1; transform:translate(0,0) scale(1); }
+}
 @keyframes rumble{50%{transform:translateY(-2px)}}
-@keyframes puffOut{0%{transform:translate(0,0) scale(.6);opacity:.9}100%{transform:translate(18px,-12px) scale(1.6);opacity:0}}
+@keyframes puffRight{0%{transform:translate(0,0) scale(.6);opacity:.9}100%{transform:translate(18px,-10px) scale(1.6);opacity:0}}
 @keyframes hop{50%{transform:translateY(-14px)}}
 @keyframes girlHop{50%{transform:translateY(-12px)}}
 @keyframes cardIn{from{opacity:0;transform:translateY(24px) scale(.96)}to{opacity:1;transform:none}}
@@ -244,9 +270,9 @@ header{
   #game{padding:12px;gap:10px}
   h1{font-size:2.9rem}
   #card{min-height:130px;padding:14px}
-  .road{height:92px}
+  .road{height:102px}
   .toran{height:62px}
-  .bubble{font-size:.82rem;margin-bottom:42px}
+  .bubble{font-size:.78rem}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -257,11 +283,11 @@ header{
   <div class="toran" id="toran"><canvas id="toran-canvas"></canvas></div>
   <div id="game"></div>
   <div class="road" id="road">
-    <div class="auto-wrap" id="auto-wrap"><div class="puff"></div></div>
     <div class="girl-wrap" id="girl-wrap">
       <div class="bubble" id="girl-bubble">Bhaiyya!</div>
       <div id="girl-sprite"></div>
     </div>
+    <div class="auto-wrap" id="auto-wrap"><div class="puff"></div></div>
   </div>
 </div>
 
@@ -440,176 +466,4 @@ function spawnConfetti(){
       ctx.strokeStyle='#ffd23f'; ctx.lineWidth=2;
       ctx.beginPath(); ctx.moveTo(b.anchorX,b.anchorY); ctx.lineTo(ex,ey); ctx.stroke();
       if(b.len>24) drawMarigold(b.anchorX+Math.sin(b.angle)*(b.len*0.5), b.anchorY+Math.cos(b.angle)*(b.len*0.5), 7, b.angle);
-      drawMarigold(ex, ey, b.r, b.angle);
-      if(b.isBell) drawBell(ex, ey+b.r-2, b.angle*1.4);
-    });
-
-    for(let i=petals.length-1;i>=0;i--){
-      const p=petals[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=0.14; p.life-=0.025;
-      if(p.life<=0 || p.y>H+20){ petals.splice(i,1); continue; }
-      ctx.globalAlpha=Math.max(0,p.life); px(p.x,p.y,p.s,p.c);
-    }
-    ctx.globalAlpha=1;
-    requestAnimationFrame(tick);
-  }
-  window.addEventListener('resize', resize);
-  resize(); tick();
-})();
-
-// === PIXEL RICKSHAW (GREEN/KHAKI) ===
-const rc = {k:'#111111',t:'#9b8b7a',g:'#28b85c',d:'#1d8a45',s:'#b5bcc2',o:'#e88c3a',c:'#2e3538',w:'#9aa5a0',r:'#8c1d18'};
-(function(){
-  const rows = [
-    '.......kkkkkkkkk......',
-    '.....kktttttttttkk....',
-    '....ktttttttttttttk...',
-    '...ksst....k...ttttk..',
-    '...ksst....k...ttttk..',
-    '...kst.....k...ttttk..',
-    '..koog.....k...ttttk..',
-    '..cccg.....k...tggttk.',
-    '.kcccg..gg.k..ggggggk.',
-    'kggggg..gd.k.kggggggkr',
-    'kccggkkkkkkk.kgggdddkk',
-    '.kcck........kccck....',
-    '..kwk........kkwkk....',
-    '..kkk.........kkk.....'
-  ];
-  let s = '';
-  rows.forEach((row,y)=>[...row].forEach((ch,x)=>{ if(rc[ch]) s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${rc[ch]}"/>`; }));
-  document.getElementById('auto-wrap').insertAdjacentHTML(
-    'afterbegin',
-    `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" width="${rows[0].length*4}" height="${rows.length*4}" shape-rendering="crispEdges">${s}</svg>`
-  );
-})();
-
-// === PIXEL GIRL IN GREEN KURTI ===
-const gc = {h:'#171219',k:'#0e0a10',f:'#e09a6f',s:'#c47b52',e:'#2b1a0e',l:'#8f3d2e',g:'#167a57',d:'#0e523a',y:'#f5e27a'};
-(function(){
-  const rows = [
-    '...kkkkkk...',
-    '..khhhhhhk..',
-    '.khhfhhfhhk.',
-    '.khffffffhk.',
-    '.khfeffefhk.',
-    '.khffsffshk.',
-    '..kffllffk..',
-    '...kksskk...',
-    '..kgyssygk..',
-    '.kgdgyygdgk.',
-    '.kggdggdggk.',
-    '.kydggggdyk.',
-    '..kggggggk..',
-    '..kggddggk..',
-    '..kgg..ggk..'
-  ];
-  let s = '';
-  rows.forEach((row,y)=>[...row].forEach((ch,x)=>{ if(gc[ch]) s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${gc[ch]}"/>`; }));
-  document.getElementById('girl-sprite').innerHTML =
-    `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" width="${rows[0].length*4}" height="${rows.length*4}" shape-rendering="crispEdges">${s}</svg>`;
-})();
-
-const bubble = document.getElementById('girl-bubble');
-const girlWrap = document.getElementById('girl-wrap');
-function say(text, cheer=false){
-  bubble.textContent = text;
-  bubble.classList.toggle('cheer', cheer);
-  girlWrap.classList.remove('cheer');
-  if(cheer){
-    void girlWrap.offsetWidth;
-    girlWrap.classList.add('cheer');
-  }
-}
-
-// === TRIVIA GAME ENGINE ===
-const game=document.getElementById('game');
-const send=(type,data={})=>parent.postMessage({isStreamlitMessage:true,type:'streamlit:'+type,...data},'*');
-let qs=[],i,score,right,liked=[],disliked=[],topic,seen=null,timer;
-function el(tag,cls,text,to=game){const e=document.createElement(tag);e.className=cls;e.textContent=text;to.appendChild(e);return e}
-
-function start(t){
-  topic=t||'Mixed Bag';clearInterval(timer);game.innerHTML='';
-  say('Bhaiyya!');
-  const c=el('div','center','');
-  el('div','spin','☕',c).style.fontSize='4rem';
-  el('h2','','Chai is brewing… '+(topic==='Indian space programme'?'Space':topic),c);
-  el('p','',topic==='Mixed Bag'?'Mixing topics & checking your questions.':'Writing and checking your questions.',c);
-  send('setComponentValue',{value:{id:Date.now(),topic,liked,disliked},dataType:'json'});
-  liked=[];disliked=[];
-}
-
-function home(error){
-  say('Bhaiyya!');
-  game.innerHTML='';
-  el('h1','','Dimaag Arcade');
-  el('p','',error||'Pick a topic or play Mixed Bag! Swipe the marigold toran above.');
-  const g=el('div','grid topics','');
-  const mix=el('button','tile mixed','',g);
-  el('span','','🎲',mix);
-  mix.append('Play Mixed Bag (All Topics)');
-  mix.onclick=()=>start('Mixed Bag');
-  [['🏏','Cricket'],['🎬','Bollywood'],['♟️','Chess'],['🚀','Indian space programme']].forEach(([icon,name])=>{
-    const b=el('button','tile','',g);
-    el('span','',icon,b);
-    b.append(name==='Indian space programme'?'Space':name);
-    b.onclick=()=>start(name);
-  });
-}
-
-function show(){
-  clearInterval(timer);game.innerHTML='';
-  if(i>=qs.length){
-    say("Oh wow, you're right!", right>0);
-    const c=el('div','center','');
-    el('h2','','Round done',c);
-    el('b','',right+'/'+qs.length,c);
-    el('p','',score+' points',c);
-    el('button','','Play '+(topic==='Indian space programme'?'Space':topic)+' again',c).onclick=()=>start(topic);
-    el('button','','Home',c).onclick=()=>home();
-    return;
-  }
-  const q=qs[i];let left=20,done=false,x=null;
-  say('Bhaiyya!');
-  const h=el('header','','');
-  const qlbl=el('span','','Question '+(i+1)+' of '+qs.length,h);
-  if(q.topic){el('span','badge',q.topic==='Indian space programme'?'Space':q.topic,qlbl);}
-  const pts=el('span','','⭐ '+score,h);
-  const fill=el('i','','',el('div','time',''));fill.style.width='100%';
-  const play=el('div','play','');
-  const card=el('div','',q.question,play);card.id='card';
-  const box=el('div','opts','',play);
-  const opts=q.options.map(o=>{const b=el('button','',o,box);b.onclick=()=>answer(o,b);return b});
-  const rate=el('div','grid','');rate.style.cssText='visibility:hidden';
-  el('button','','👎 Skip',rate).onclick=()=>next(false);
-  el('button','','👍 More like this',rate).onclick=()=>next(true);
-
-  function answer(o,b){
-    done=true;clearInterval(timer);
-    if(o===q.answer){
-      right++;score+=100+Math.round(left)*5;pts.textContent='⭐ '+score;
-      say("Oh wow, you're right!", true);
-      spawnConfetti();
-    }else if(b){
-      b.className='no';
-    }
-    opts.forEach(c=>{c.disabled=true;if(c.textContent===q.answer)c.className='ok'});
-    rate.style.visibility='visible';
-  }
-  timer=setInterval(()=>{left-=.1;fill.style.width=left*5+'%';if(left<=0)answer(null)},100);
-  card.onpointerdown=e=>{x=e.clientX;card.setPointerCapture(e.pointerId)};
-  card.onpointermove=e=>{if(x!==null&&done){const d=e.clientX-x;card.style.transform=`translateX(${d}px) rotate(${d/18}deg)`}};
-  card.onpointerup=e=>{const d=e.clientX-x;x=null;if(done&&Math.abs(d)>80)next(d>0);else card.style.transform=''};
-}
-
-function next(like){(like?liked:disliked).push(qs[i].question);i++;show()}
-
-addEventListener('message',e=>{
-  if(e.data.type!=='streamlit:render')return;
-  const a=e.data.args;if(a.reply===seen)return;seen=a.reply;
-  if(a.questions.length){qs=a.questions;i=score=right=0;show()}else home(a.error);
-});
-send('componentReady',{apiVersion:1});
-new ResizeObserver(()=>send('setFrameHeight',{height:document.getElementById('app').offsetHeight})).observe(document.getElementById('app'));
-</script>
-</body>
-</html>
+      drawMarigold(
