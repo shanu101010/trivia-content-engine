@@ -78,9 +78,9 @@ for key, value in {
 
 msg = game(questions=s.qs, reply=s.reply, error=s.error, key="game", default=None)
 
-if msg and msg["id"] != s.reply:
-    s.liked += msg.get("liked", [])
-    s.disliked += msg.get("disliked", [])
+if isinstance(msg, dict) and msg.get("id") and msg["id"] != s.reply:
+    s.liked = (s.liked + msg.get("liked", []))[-20:]
+    s.disliked = (s.disliked + msg.get("disliked", []))[-20:]
     s.qs, s.error = [], ""
     chosen_topic = msg.get("topic", "Mixed Bag")
     try:
@@ -93,13 +93,13 @@ if msg and msg["id"] != s.reply:
             used=s.used,
         )
         s.qs = qs
-        s.used.extend(new_angles)
-        s.asked += [q["question"] for q in s.qs]
+        s.used = (s.used + new_angles)[-60:]
+        s.asked = (s.asked + [q["question"] for q in s.qs])[-60:]
         if not s.qs:
             s.error = "No questions generated. Try again."
     except KeyError as e:
         s.error = f"Missing {e}. Check the app's Secrets."
     except Exception as e:
-        s.error = f"Could not get questions: {str(e)[:200]}"
+        s.error = f"Could not get questions: {str(e)[:260]}"
     s.reply = msg["id"]
     st.rerun()
