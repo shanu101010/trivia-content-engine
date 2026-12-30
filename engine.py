@@ -132,7 +132,7 @@ def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), use
             r = resp
             break
         last_err = f"[model={model_name}] HTTP {resp.status_code}: {resp.text[:250]}"
-        if resp.status_code == 404:
+        if resp.status_code in (404, 429, 500, 503, 504):
             continue
         raise RuntimeError(last_err)
 
