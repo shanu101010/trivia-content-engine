@@ -3,27 +3,24 @@ import os
 import random
 from openai import OpenAI
 
-MODEL = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
+MODEL = os.getenv("LLM_MODEL", "gemini-2.5-flash-lite")
 BASE = os.getenv("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/")
-
-ANGLES = {
-    "Cricket": [],
-    "Bollywood": [],
-    "Chess": [],
-    "Indian space programme": [],
-}
 
 
 def _client():
+    api_key = os.environ.get("GEMINI_API_KEY")
+    if not api_key:
+        raise KeyError("GEMINI_API_KEY")
     return OpenAI(
-        api_key=os.environ["GEMINI_API_KEY"],
+        api_key=api_key,
         base_url=BASE,
-        max_retries=0,   # prevents 30s double-wait on slow responses
-        timeout=12,
+        max_retries=1,
+        timeout=20,
     )
 
 
 def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), used=()):
+    """Pulls live trivia questions directly from the Gemini API. No hardcoded fallbacks."""
     if category == "Mixed Bag":
         scope = (
             "a balanced MIXED BAG for Indian players containing EXACTLY: "
@@ -31,7 +28,7 @@ def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), use
         )
     else:
         scope = (
-            f"'{category}', mixing DIFFERENT eras, classics, modern hits, famous players/people, "
+            f"'{category}', mixing different eras, classics, modern hits, famous players/people, "
             "and memorable events within this category."
         )
 
@@ -44,7 +41,11 @@ def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), use
         "- No 'currently'/'latest' questions.\n"
     )
     if avoid:
-        prompt += f"- Do NOT repeat these: {list(avoid)[-15:]}\n"
+        prompt += f"- Do NOT repeat or reword these: {list(avoid)[-20:]}\n"
+    if liked:
+        prompt += f"- Match the style of questions players liked: {list(liked)[-5:]}\n"
+    if disliked:
+        prompt += f"- Avoid the style of questions players disliked: {list(disliked)[-5:]}\n"
 
     prompt += (
         'Return JSON only: {"questions":[{"question":str,"options":[str,str,str,str],'
@@ -54,7 +55,7 @@ def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), use
     r = _client().chat.completions.create(
         model=MODEL,
         response_format={"type": "json_object"},
-        max_tokens=1200,
+        max_tokens=1500,
         messages=[{"role": "user", "content": prompt}],
     )
     data = json.loads(r.choices[0].message.content)
@@ -62,19 +63,16 @@ def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), use
 
     qs = []
     for q in raw:
-        opts = q.get("options", [])
-        if (
-            isinstance(q, dict)
-            and len(opts) == 4
-            and len(set(opts)) == 4
-            and q.get("answer") in opts
-        ):
-            opts_copy = list(opts)
-            random.shuffle(opts_copy)
+        if not isinstance(q, dict):
+            continue
+        opts = [str(o).strip() for o in q.get("options", [])]
+        ans = str(q.get("answer", "")).strip()
+        if len(opts) == 4 and len(set(opts)) == 4 and ans in opts:
+            random.shuffle(opts)
             qs.append({
-                "question": q["question"],
-                "options": opts_copy,
-                "answer": q["answer"],
+                "question": str(q["question"]).strip(),
+                "options": opts,
+                "answer": ans,
                 "angle": q.get("angle", category),
                 "topic": q.get("topic", category),
             })
