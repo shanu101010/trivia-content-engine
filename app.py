@@ -8,7 +8,8 @@ st.markdown("""<style>
 header, footer {visibility:hidden}
 .stApp {background:#0d0b1e}
 .block-container {padding:0; max-width:100%}
-iframe {width:100%}
+iframe, [data-testid="stElementContainer"] {width:100% !important}
+[data-testid="stVerticalBlock"] {gap:0}
 </style>""", unsafe_allow_html=True)
 game = components.declare_component("swipe_game", path=str(Path(__file__).parent / "frontend"))
 
