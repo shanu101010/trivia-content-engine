@@ -147,3 +147,49 @@ def judge(topic, qs):
 def generate_round(category, n_angles=None, per_angle=3, liked=(), disliked=(), avoid=(), used=()):
     """
     Fast open-ended round generator:
+    1. Discovers 2 (single topic) or 3 (Mixed Bag) fresh angles.
+    2. Generates questions in parallel (single wave).
+    3. Judges the entire combined batch in ONE single LLM call.
+    4. Interleaves results so back-to-back questions are never from the same angle.
+    """
+    if n_angles is None:
+        n_angles = 3 if category == "Mixed Bag" else 2
+
+    picked = discover_angles(category, n=n_angles, used=used)
+    if not picked:
+        return [], []
+
+    def worker(angle):
+        try:
+            qs = generate(angle, n=per_angle, version="v2", liked=liked, disliked=disliked, avoid=avoid)
+            for q in qs:
+                q["topic"] = category if category != "Mixed Bag" else angle
+                q["angle"] = angle
+            return qs
+        except Exception:
+            return []
+
+    raw_batch = []
+    with ThreadPoolExecutor(max_workers=len(picked)) as ex:
+        for res in ex.map(worker, picked):
+            raw_batch.extend(res)
+
+    if not raw_batch:
+        return [], picked
+
+    verdicts = judge_batch(raw_batch)
+    passed = [q for q, ok in zip(raw_batch, verdicts) if ok]
+
+    # Interleave by angle so consecutive questions are from different topics/movies
+    by_angle = {}
+    for q in passed:
+        by_angle.setdefault(q["angle"], []).append(q)
+    mixed = []
+    while any(by_angle.values()):
+        keys = list(by_angle.keys())
+        random.shuffle(keys)
+        for k in keys:
+            if by_angle[k]:
+                mixed.append(by_angle[k].pop(0))
+
+    return mixed, picked
