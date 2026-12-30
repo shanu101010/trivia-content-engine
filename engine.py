@@ -5,9 +5,11 @@ MODEL = os.getenv("LLM_MODEL", "gemini-3.8-flash")
 BASE = os.getenv("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/")
 
 def ask(prompt):
-    client = OpenAI(api_key=os.environ["GEMINI_API_KEY"], base_url=BASE, max_retries=6)
+    client = OpenAI(api_key=os.environ["GEMINI_API_KEY"], base_url=BASE,
+                    max_retries=1, timeout=45)
     r = client.chat.completions.create(
-        model=MODEL, response_format={"type": "json_object"},
+        model=MODEL, reasoning_effort="low",
+        response_format={"type": "json_object"},
         messages=[{"role": "user", "content": prompt}])
     return json.loads(r.choices[0].message.content)
 
