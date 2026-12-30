@@ -39,6 +39,12 @@ button{font-size:clamp(1.15rem,1.8vw,1.35rem);min-height:64px;overflow-wrap:anyw
 #card{font-size:clamp(1.4rem,2.8vw,2.1rem);line-height:1.4}
 .tile{min-height:clamp(110px,18vh,150px)}
 @media(max-width:480px){#game{padding:14px 12px;gap:12px}h1{font-size:3rem}#card{min-height:170px;padding:18px}.road{height:60px}.tile{font-size:1.05rem}}
+/* keep question screen short so the decorations stay visible */
+#app{min-height:540px}#game{gap:10px;padding-top:10px;padding-bottom:10px}
+.toran{height:26px}.road{height:60px;flex:none}.road svg{zoom:.8}
+button{min-height:52px;padding:10px;font-size:1.1rem}.tile{min-height:110px}
+.play{gap:16px}.opts{gap:10px}#card{min-height:130px;padding:16px;font-size:clamp(1.15rem,2.2vw,1.6rem)}
+@media(max-width:799px){.opts{grid-template-columns:1fr 1fr}.opts button{font-size:1rem}}
 </style></head><body><div id="app"><div class="toran"></div><div id="game"></div><div class="road" id="road"></div></div><script>
 const colors={k:'#111',y:'#ffd23f',g:'#2fe08a',w:'#fff',o:'#ff8a00',p:'#ff4fa3',b:'#a5623a'};
 function sprite(rows,px,cls,left){
