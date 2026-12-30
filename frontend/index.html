@@ -519,4 +519,190 @@ function spawnConfetti(){
     });
 
     for(let i=petals.length-1;i>=0;i--){
-      const p=petals[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=0.14; p
+      const p=petals[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=0.14; p.life-=0.025;
+      if(p.life<=0 || p.y>H+20){ petals.splice(i,1); continue; }
+      ctx.globalAlpha=Math.max(0,p.life); px(p.x,p.y,p.s,p.c);
+    }
+    ctx.globalAlpha=1;
+    requestAnimationFrame(tick);
+  }
+  window.addEventListener('resize', resize);
+  resize(); tick();
+})();
+
+// === LEVEL PIXEL RICKSHAW (GREEN FRONT FACING LEFT, OPEN CABIN) ===
+const rc = {k:'#111111',t:'#9b8b7a',g:'#28b85c',d:'#1d8a45',s:'#b5bcc2',o:'#e88c3a',c:'#2e3538',w:'#9aa5a0',r:'#8c1d18'};
+(function(){
+  const rows = [
+    '....kkkkkkkkkk....',
+    '...kttttttttttk...',
+    '..kttttttttttttk..',
+    '..ksst.......ttk..',
+    '..ksst.......ttk..',
+    '..koog.......ttk..',
+    '.kcccg......ggtk..',
+    '.kggg.......gggk..',
+    '.kccggkkkkkgggddkk',
+    '..kcck.....kccck..',
+    '..kwkk.....kkwkk..',
+    '..kkk.......kkk...'
+  ];
+  let s = '';
+  rows.forEach((row,y)=>[...row].forEach((ch,x)=>{ if(rc[ch]) s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${rc[ch]}"/>`; }));
+  document.getElementById('auto-wrap').insertAdjacentHTML(
+    'beforeend',
+    `<svg class="auto-svg" viewBox="0 0 ${rows[0].length} ${rows.length}" width="${rows[0].length*6}" height="${rows.length*6}" shape-rendering="crispEdges">${s}</svg>`
+  );
+})();
+
+// === PIXEL GIRL IN GREEN KURTI (STANDING + SEATED INSIDE CABIN) ===
+const gc = {h:'#171219',k:'#0e0a10',f:'#e09a6f',s:'#c47b52',e:'#2b1a0e',l:'#8f3d2e',g:'#167a57',d:'#0e523a',y:'#f5e27a'};
+(function(){
+  const rows = [
+    '...kkkkkk...',
+    '..khhhhhhk..',
+    '.khhfhhfhhk.',
+    '.khffffffhk.',
+    '.khfeffefhk.',
+    '.khffsffshk.',
+    '..kffllffk..',
+    '...kksskk...',
+    '..kgyssygk..',
+    '.kgdgyygdgk.',
+    '.kggdggdggk.',
+    '.kydggggdyk.',
+    '..kggggggk..',
+    '..kggddggk..',
+    '..kgg..ggk..'
+  ];
+  let s = '';
+  rows.forEach((row,y)=>[...row].forEach((ch,x)=>{ if(gc[ch]) s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${gc[ch]}"/>`; }));
+  document.getElementById('girl-sprite').innerHTML =
+    `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" width="${rows[0].length*3}" height="${rows.length*3}" shape-rendering="crispEdges">${s}</svg>`;
+
+  const seatedRows = rows.slice(0, 10);
+  let ss = '';
+  seatedRows.forEach((row,y)=>[...row].forEach((ch,x)=>{ if(gc[ch]) ss+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${gc[ch]}"/>`; }));
+  document.getElementById('girl-seated').innerHTML =
+    `<svg viewBox="0 0 ${seatedRows[0].length} ${seatedRows.length}" width="${seatedRows[0].length*3}" height="${seatedRows.length*3}" shape-rendering="crispEdges">${ss}</svg>`;
+})();
+
+const bubble = document.getElementById('girl-bubble');
+const girlWrap = document.getElementById('girl-wrap');
+function say(text, cheer=false){
+  bubble.textContent = text;
+  bubble.classList.toggle('cheer', cheer);
+  girlWrap.classList.remove('cheer');
+  if(cheer){
+    void girlWrap.offsetWidth;
+    girlWrap.classList.add('cheer');
+  }
+}
+
+// === TRIVIA GAME ENGINE ===
+const game=document.getElementById('game');
+const send=(type,data={})=>parent.postMessage({isStreamlitMessage:true,type:'streamlit:'+type,...data},'*');
+let qs=[],i,score,right,liked=[],disliked=[],topic,seen=null,timer;
+function el(tag,cls,text,to=game){const e=document.createElement(tag);e.className=cls;e.textContent=text;to.appendChild(e);return e}
+
+function start(t){
+  topic=t||'Mixed Bag';clearInterval(timer);game.innerHTML='';
+  say('Bhaiyya!');
+  const c=el('div','center','');
+  el('div','spin','☕',c).style.fontSize='clamp(2.5rem, 8vh, 4rem)';
+  el('h2','','Chai is brewing… '+(topic==='Indian space programme'?'Space':topic),c);
+  el('p','',topic==='Mixed Bag'?'Mixing topics & checking your questions.':'Writing and checking your questions.',c);
+  send('setComponentValue',{value:{id:Date.now(),topic,liked,disliked},dataType:'json'});
+  liked=[];disliked=[];
+}
+
+function home(error){
+  say('Bhaiyya!');
+  game.innerHTML='';
+  el('h1','','Dimaag Arcade');
+  el('p','',error||'Pick a topic or play Mixed Bag! Swipe the marigold toran above.');
+  const g=el('div','grid topics','');
+  const mix=el('button','tile mixed','',g);
+  el('span','','🎲',mix);
+  mix.append('Play Mixed Bag (All Topics)');
+  mix.onclick=()=>start('Mixed Bag');
+  [['🏏','Cricket'],['🎬','Bollywood'],['♟️','Chess'],['🚀','Indian space programme']].forEach(([icon,name])=>{
+    const b=el('button','tile','',g);
+    el('span','',icon,b);
+    b.append(name==='Indian space programme'?'Space':name);
+    b.onclick=()=>start(name);
+  });
+}
+
+function show(){
+  clearInterval(timer);game.innerHTML='';
+  if(i>=qs.length){
+    say('Wow, you know your stuff!', right>0);
+    const c=el('div','center','');
+    el('h2','','Round done',c);
+    el('b','',right+'/'+qs.length,c);
+    el('p','',score+' points',c);
+    el('button','','Play '+(topic==='Indian space programme'?'Space':topic)+' again',c).onclick=()=>start(topic);
+    el('button','','Home',c).onclick=()=>home();
+    return;
+  }
+  const q=qs[i];let left=20,done=false,x=null;
+  say('Bhaiyya!');
+  const h=el('header','','');
+  const qlbl=el('span','','Question '+(i+1)+' of '+qs.length,h);
+  if(q.topic){el('span','badge',q.topic==='Indian space programme'?'Space':q.topic,qlbl);}
+  const pts=el('span','','⭐ '+score,h);
+  const fill=el('i','','',el('div','time',''));fill.style.width='100%';
+  const play=el('div','play','');
+  const card=el('div','',q.question,play);card.id='card';
+  const box=el('div','opts','',play);
+  const opts=q.options.map(o=>{const b=el('button','',o,box);b.onclick=()=>answer(o,b);return b});
+  const rate=el('div','grid','');rate.style.cssText='visibility:hidden';
+  el('button','','👎 Skip',rate).onclick=()=>next(false);
+  el('button','','👍 More like this',rate).onclick=()=>next(true);
+
+  function answer(o,b){
+    done=true;clearInterval(timer);
+    if(o===q.answer){
+      right++;score+=100+Math.round(left)*5;pts.textContent='⭐ '+score;
+      say('Wow, you know your stuff!', true);
+      spawnConfetti();
+    }else if(b){
+      b.className='no';
+    }
+    opts.forEach(c=>{c.disabled=true;if(c.textContent===q.answer)c.className='ok'});
+    rate.style.visibility='visible';
+  }
+  timer=setInterval(()=>{left-=.1;fill.style.width=left*5+'%';if(left<=0)answer(null)},100);
+  card.onpointerdown=e=>{x=e.clientX;card.setPointerCapture(e.pointerId)};
+  card.onpointermove=e=>{if(x!==null&&done){const d=e.clientX-x;card.style.transform=`translateX(${d}px) rotate(${d/18}deg)`}};
+  card.onpointerup=e=>{const d=e.clientX-x;x=null;if(done&&Math.abs(d)>80)next(d>0);else card.style.transform=''};
+}
+
+function next(like){(like?liked:disliked).push(qs[i].question);i++;show()}
+
+addEventListener('message',e=>{
+  if(e.data.type!=='streamlit:render')return;
+  const a=e.data.args;if(a.reply===seen)return;seen=a.reply;
+  if(a.questions.length){qs=a.questions;i=score=right=0;show()}else home(a.error);
+});
+
+send('componentReady',{apiVersion:1});
+
+function sendHeight(){
+  let vh = window.innerHeight || 600;
+  try {
+    if (window.parent && window.parent !== window && window.parent.innerHeight) {
+      vh = window.parent.innerHeight;
+    }
+  } catch (err) {}
+  // Leave a tiny 4px margin so Streamlit doesn't add an outer scrollbar
+  send('setFrameHeight', { height: Math.max(400, vh - 4) });
+}
+window.addEventListener('resize', sendHeight);
+try { window.parent.addEventListener('resize', sendHeight); } catch (err) {}
+sendHeight();
+setTimeout(sendHeight, 150);
+</script>
+</body>
+</html>
