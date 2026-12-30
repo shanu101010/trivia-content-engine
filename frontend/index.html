@@ -145,10 +145,10 @@ header{
 .center b{font-size:5rem;color:#ff4fa3;text-shadow:4px 4px 0 #2fe08a}
 .spin{animation:hop .55s steps(2) infinite;display:inline-block}
 
-/* Road + Auto Boarding/Exit Loop (front green side faces the girl on the left) */
+/* Road + Auto with Open Cabin + Girl Sitting Inside */
 .road{
   position:relative;
-  height:112px;
+  height:122px;
   flex:none;
   border-bottom:24px solid #5b5bff;
   box-shadow:inset 0 -8px 0 #2fe08a;
@@ -160,25 +160,27 @@ header{
   position:absolute;
   bottom:2px;
   left:calc(100% + 60px);
-  display:flex;
-  align-items:flex-end;
+  width:108px;
+  height:72px;
   z-index:2;
-  animation:autoRide 9s ease-in-out infinite;
+  animation:autoRide 16s linear infinite;
 }
 .auto-wrap svg{
-  animation:rumble .28s steps(2) infinite;
+  display:block;
+  animation:rumble .35s steps(2) infinite;
   filter:drop-shadow(0 4px 0 rgba(0,0,0,.35));
 }
 .puff{
   position:absolute;
-  right:-10px;
-  bottom:6px;
+  right:-12px;
+  bottom:8px;
   width:10px;
   height:10px;
   background:#ffffffb8;
-  animation:puffRight .6s steps(3) infinite;
+  animation:puffRight .75s steps(3) infinite;
 }
 
+/* Girl sits visibly inside the open middle cabin (z-index:3 above auto body) */
 .girl-wrap{
   position:absolute;
   left:18px;
@@ -187,15 +189,16 @@ header{
   flex-direction:column;
   align-items:flex-start;
   z-index:4;
-  animation:girlBoard 9s ease-in-out infinite;
+  animation:girlBoard 16s linear infinite;
 }
 .girl-wrap svg{
-  filter:drop-shadow(0 4px 0 rgba(0,0,0,.35));
+  filter:drop-shadow(0 3px 0 rgba(0,0,0,.35));
 }
 .girl-wrap.cheer{
   animation:none !important;
+  left:18px !important;
+  bottom:2px !important;
   opacity:1 !important;
-  transform:translateY(-8px) !important;
 }
 .girl-wrap.cheer svg{
   animation:girlHop .4s steps(2) 2;
@@ -213,7 +216,7 @@ header{
   font-weight:700;
   white-space:nowrap;
   margin-bottom:6px;
-  margin-left:14px;
+  margin-left:10px;
   transition:transform .18s steps(3), background .18s;
 }
 .bubble:after{
@@ -226,27 +229,29 @@ header{
 }
 .bubble.cheer{
   background:#ffd23f;
-  transform:scale(1.1);
+  transform:scale(1.08);
 }
 
-/* Synchronized 9s cycle:
-   0-20%: Girl stands on left saying "Bhaiyya!", auto drives in from right facing left
-   20-36%: Auto pauses right beside her
-   25-35%: Girl hops in (shrinks & fades into auto)
-   36-88%: Auto drives off the left side of the screen
-   88-100%: Cycle resets — girl stands back on left saying "Bhaiyya!" */
+/* Synchronized 16s cycle:
+   0-22%: Girl stands on left saying "Bhaiyya!", auto rolls in slowly from right facing left
+   22-36%: Auto pauses beside her
+   26-34%: Girl steps up & sits into the open passenger cabin (stays fully visible!)
+   36-90%: Auto + seated girl drive together off the left side
+   90-100%: Cycle resets — girl stands back on left saying "Bhaiyya!" */
 @keyframes autoRide{
   0%   { left:calc(100% + 60px); }
-  20%  { left:54px; }
-  36%  { left:54px; }
-  88%  { left:-150px; }
-  100% { left:-150px; }
+  22%  { left:56px; }
+  36%  { left:56px; }
+  90%  { left:-160px; }
+  100% { left:-160px; }
 }
 @keyframes girlBoard{
-  0%,22%  { opacity:1; transform:translate(0,0) scale(1); }
-  30%     { opacity:1; transform:translate(22px,-8px) scale(.85); }
-  35%,87% { opacity:0; transform:translate(30px,-4px) scale(.3); }
-  92%,100%{ opacity:1; transform:translate(0,0) scale(1); }
+  0%,25%  { left:18px; bottom:2px; opacity:1; }
+  29%     { left:56px; bottom:24px; opacity:1; }
+  36%     { left:96px; bottom:22px; opacity:1; }
+  90%     { left:-120px; bottom:22px; opacity:1; }
+  91%     { left:-120px; bottom:2px; opacity:0; }
+  95%,100%{ left:18px; bottom:2px; opacity:1; }
 }
 @keyframes rumble{50%{transform:translateY(-2px)}}
 @keyframes puffRight{0%{transform:translate(0,0) scale(.6);opacity:.9}100%{transform:translate(18px,-10px) scale(1.6);opacity:0}}
@@ -270,7 +275,7 @@ header{
   #game{padding:12px;gap:10px}
   h1{font-size:2.9rem}
   #card{min-height:130px;padding:14px}
-  .road{height:102px}
+  .road{height:112px}
   .toran{height:62px}
   .bubble{font-size:.78rem}
 }
@@ -283,11 +288,11 @@ header{
   <div class="toran" id="toran"><canvas id="toran-canvas"></canvas></div>
   <div id="game"></div>
   <div class="road" id="road">
+    <div class="auto-wrap" id="auto-wrap"><div class="puff"></div></div>
     <div class="girl-wrap" id="girl-wrap">
       <div class="bubble" id="girl-bubble">Bhaiyya!</div>
       <div id="girl-sprite"></div>
     </div>
-    <div class="auto-wrap" id="auto-wrap"><div class="puff"></div></div>
   </div>
 </div>
 
@@ -482,18 +487,18 @@ function spawnConfetti(){
   resize(); tick();
 })();
 
-// === LEVEL PIXEL RICKSHAW (GREEN FRONT FACING LEFT) ===
+// === LEVEL PIXEL RICKSHAW (GREEN FRONT FACING LEFT, OPEN CABIN SO GIRL IS VISIBLE) ===
 const rc = {k:'#111111',t:'#9b8b7a',g:'#28b85c',d:'#1d8a45',s:'#b5bcc2',o:'#e88c3a',c:'#2e3538',w:'#9aa5a0',r:'#8c1d18'};
 (function(){
   const rows = [
     '....kkkkkkkkkk....',
     '...kttttttttttk...',
     '..kttttttttttttk..',
-    '..ksst..k..ttttk..',
-    '..ksst..k..ttttk..',
-    '..koog..k..ttttk..',
-    '.kcccg..k..tggttk.',
-    '.kggggggggggggggkr',
+    '..ksst.......ttk..',
+    '..ksst.......ttk..',
+    '..koog.......ttk..',
+    '.kcccg......ggtk..',
+    '.kggg.......gggk..',
     '.kccggkkkkkgggddkk',
     '..kcck.....kccck..',
     '..kwkk.....kkwkk..',
@@ -503,7 +508,7 @@ const rc = {k:'#111111',t:'#9b8b7a',g:'#28b85c',d:'#1d8a45',s:'#b5bcc2',o:'#e88c
   rows.forEach((row,y)=>[...row].forEach((ch,x)=>{ if(rc[ch]) s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${rc[ch]}"/>`; }));
   document.getElementById('auto-wrap').insertAdjacentHTML(
     'afterbegin',
-    `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" width="${rows[0].length*5}" height="${rows.length*5}" shape-rendering="crispEdges">${s}</svg>`
+    `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" width="${rows[0].length*6}" height="${rows.length*6}" shape-rendering="crispEdges">${s}</svg>`
   );
 })();
 
@@ -530,7 +535,7 @@ const gc = {h:'#171219',k:'#0e0a10',f:'#e09a6f',s:'#c47b52',e:'#2b1a0e',l:'#8f3d
   let s = '';
   rows.forEach((row,y)=>[...row].forEach((ch,x)=>{ if(gc[ch]) s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${gc[ch]}"/>`; }));
   document.getElementById('girl-sprite').innerHTML =
-    `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" width="${rows[0].length*4}" height="${rows.length*4}" shape-rendering="crispEdges">${s}</svg>`;
+    `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" width="${rows[0].length*3}" height="${rows.length*3}" shape-rendering="crispEdges">${s}</svg>`;
 })();
 
 const bubble = document.getElementById('girl-bubble');
@@ -583,7 +588,7 @@ function home(error){
 function show(){
   clearInterval(timer);game.innerHTML='';
   if(i>=qs.length){
-    say("Oh wow, you're right!", right>0);
+    say('Wow, you know your stuff!', right>0);
     const c=el('div','center','');
     el('h2','','Round done',c);
     el('b','',right+'/'+qs.length,c);
@@ -611,7 +616,7 @@ function show(){
     done=true;clearInterval(timer);
     if(o===q.answer){
       right++;score+=100+Math.round(left)*5;pts.textContent='⭐ '+score;
-      say("Oh wow, you're right!", true);
+      say('Wow, you know your stuff!', true);
       spawnConfetti();
     }else if(b){
       b.className='no';
