@@ -1,16 +1,59 @@
+import struct, zlib, io
 from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
 from engine import generate_round
 
-st.set_page_config(page_title="Swipe trivia", page_icon="🎯", layout="wide")
+def make_rickshaw_png():
+    """Generate a crisp 16x16 RGBA pixel auto-rickshaw PNG in pure Python (no PIL needed)."""
+    rows = [
+        "................",
+        "....kkkkkkkk....",
+        "...kttttttttk...",
+        "..kttttttttttk..",
+        "..ksst..k..ttk..",
+        "..ksst..k..ttk..",
+        "..koog..k..ttk..",
+        ".kcccg..k.ggtk..",
+        ".kgggggggggggk..",
+        ".kccggkkkggddk..",
+        "..kcck...kcck...",
+        "..kwkk...kkwk...",
+        "..kkk.....kkk...",
+        "................",
+        "................",
+        "................",
+    ]
+    pal = {
+        ".": (0, 0, 0, 0),
+        "k": (17, 17, 17, 255),
+        "t": (155, 139, 122, 255),
+        "g": (40, 184, 92, 255),
+        "d": (29, 138, 69, 255),
+        "s": (181, 188, 194, 255),
+        "o": (232, 140, 58, 255),
+        "c": (46, 53, 56, 255),
+        "w": (154, 165, 160, 255),
+    }
+    w, h = 16, 16
+    raw = b"".join(b"\x00" + b"".join(bytes(pal[ch]) for ch in row) for row in rows)
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+    ihdr = struct.pack(">IIBBBBB", w, h, 8, 6, 0, 0, 0)
+    png = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b"")
+    return io.BytesIO(png)
+
+FAVICON_PNG = make_rickshaw_png()
+
+st.set_page_config(page_title="Dimaag Arcade", page_icon=FAVICON_PNG, layout="wide")
 st.markdown("""<style>
 header, footer {visibility:hidden}
-.stApp {background:#0d0b1e}
+.stApp {background:transparent}
 .block-container {padding:0; max-width:100%}
 iframe, [data-testid="stElementContainer"] {width:100% !important}
 [data-testid="stVerticalBlock"] {gap:0}
 </style>""", unsafe_allow_html=True)
+
 game = components.declare_component("swipe_game", path=str(Path(__file__).parent / "frontend"))
 
 s = st.session_state
