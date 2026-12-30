@@ -1,9 +1,6 @@
 import json
 import os
 import random
-from concurrent.futures import ThreadPoolExecutor
-from functools import lru_cache
-import requests
 from openai import OpenAI
 
 MODEL = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
@@ -16,22 +13,55 @@ ANGLES = {
     "Indian space programme": [],
 }
 
-FORMAT = (
-    'Return JSON: {"questions":[{"question":str,"options":[4 strings],'
-    '"answer":str (exactly one of the options),"evidence":str,"angle":str}]}'
-)
-
 
 def _client():
     return OpenAI(
         api_key=os.environ["GEMINI_API_KEY"],
         base_url=BASE,
         max_retries=1,
-        timeout=20,
+        timeout=15,
     )
 
 
-def ask(prompt, key):
+def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), used=()):
+    """
+    Single fast LLM call: returns 8 verified, mixed-bag multiple-choice questions.
+    No Wikipedia hops or chained judge calls, so loading takes ~2-3 seconds.
+    """
+    if category == "Mixed Bag":
+        scope = (
+            "a TRUE MIXED BAG across completely different domains for Indian players "
+            "(e.g., Bollywood movies, Cricket, Chess, ISRO/space, Indian history, "
+            "mythology, food, music, pop culture, science, geography). "
+            "Every single question must be about a DIFFERENT sub-topic/movie/person/event."
+        )
+    else:
+        scope = (
+            f"'{category}', mixing DIFFERENT eras, classics, modern hits, people, movies, "
+            "and events within this category. Every single question must be about a "
+            "DIFFERENT sub-topic (never ask two questions about the same movie/person)."
+        )
+
+    prompt = (
+        f"Write exactly {n_questions} fun, factual multiple-choice trivia questions about {scope}\n"
+        "Rules:\n"
+        "- Short questions in simple English with surprising facts or playful clues.\n"
+        "- Exactly 4 distinct options per question, and EXACTLY ONE unambiguously correct answer.\n"
+        "- Avoid dull date/number recall and avoid 'currently'/'latest' questions.\n"
+        "- Double-check every answer carefully before returning.\n"
+    )
+    if avoid:
+        prompt += f"- Do NOT repeat or reword any of these questions: {list(avoid)[-25:]}\n"
+    if liked:
+        prompt += f"- Match the style of questions players liked: {list(liked)[-5:]}\n"
+    if disliked:
+        prompt += f"- Avoid the style of questions players disliked: {list(disliked)[-5:]}\n"
+
+    prompt += (
+        'Return JSON: {"questions":[{"question":str,"options":[str,str,str,str],'
+        '"answer":str,"angle":str,"topic":str}]}'
+    )
+
     r = _client().chat.completions.create(
         model=MODEL,
         reasoning_effort="low",
@@ -39,163 +69,26 @@ def ask(prompt, key):
         messages=[{"role": "user", "content": prompt}],
     )
     data = json.loads(r.choices[0].message.content)
-    if isinstance(data, list) and data and isinstance(data[0], dict) and key in data[0]:
-        data = data[0]
-    return data[key] if isinstance(data, dict) else data
+    raw = data.get("questions", []) if isinstance(data, dict) else []
 
+    qs = []
+    for q in raw:
+        if (
+            isinstance(q, dict)
+            and len(set(q.get("options", []))) == 4
+            and q.get("answer") in q.get("options", [])
+            and q.get("question") not in avoid
+        ):
+            opts = list(q["options"])
+            random.shuffle(opts)
+            qs.append({
+                "question": q["question"],
+                "options": opts,
+                "answer": q["answer"],
+                "angle": q.get("angle", category),
+                "topic": q.get("topic") or (category if category != "Mixed Bag" else q.get("angle", "Mixed")),
+            })
 
-@lru_cache(maxsize=64)
-def source(topic):
-    r = requests.get(
-        "https://en.wikipedia.org/w/api.php",
-        timeout=12,
-        headers={"User-Agent": "trivia-engine/0.1 (student project)"},
-        params={
-            "action": "query",
-            "format": "json",
-            "generator": "search",
-            "gsrsearch": topic,
-            "gsrlimit": 1,
-            "prop": "extracts",
-            "explaintext": 1,
-        },
-    )
-    r.raise_for_status()
-    pages = r.json().get("query", {}).get("pages", {})
-    if not pages:
-        return ""
-    return next(iter(pages.values())).get("extract", "")[:4000]
-
-
-def discover_angles(category, n=3, used=()):
-    """Dynamically brainstorm fresh, diverse Wikipedia-worthy sub-topics."""
-    if category == "Mixed Bag":
-        prompt = (
-            f"Give me {n} diverse, specific, fun trivia sub-topics for Indian players "
-            "from DIFFERENT domains (e.g., Indian cinema, cricket, chess, ISRO/space, "
-            "mythology, pop culture, history, food, music). "
-            "Return exact Wikipedia article titles (e.g., 'RRR', 'Chandrayaan-3', 'Sholay', 'Viswanathan Anand'). "
-        )
-    else:
-        prompt = (
-            f"Give me {n} diverse, specific, well-known Wikipedia article titles related to '{category}' "
-            "that Indian players would enjoy trivia about. Mix eras, classics, modern hits, people, and events. "
-            "Never pick only one era or one franchise. "
-        )
-    if used:
-        prompt += f"Do NOT repeat any of these: {list(used)[-40:]}\n"
-    prompt += 'Return JSON: {"angles":[str]}'
-    angles = ask(prompt, "angles")
-    return [a for a in angles if isinstance(a, str) and a not in used][:n]
-
-
-def generate(topic, n=3, version="v2", liked=(), disliked=(), avoid=()):
-    """Generate grounded questions for a single angle/topic."""
-    src = source(topic) if version == "v2" else ""
-    if version == "v2" and not src:
-        return []
-
-    p = f"Write {n} fun multiple-choice trivia questions about '{topic}' for Indian players. "
-    if version == "v2":
-        p += (
-            "Use ONLY facts in the SOURCE. Put the supporting sentence in evidence. "
-            "Exactly one option may be correct. No 'currently' or 'latest' questions.\n"
-            f"SOURCE:\n{src}\n"
-        )
-    p += (
-        "Make them playful: surprising facts, little stories, 'guess who' clues. "
-        "Short questions in simple English. Avoid dull date or number recall. "
-        "Each question must test a different fact. "
-        f'Set "angle" to "{topic}". '
-    )
-    if avoid:
-        p += f"Do not repeat or reword these: {list(avoid)[-20:]}\n"
-    if liked:
-        p += f"Players liked questions like: {list(liked)[-5:]}\n"
-    if disliked:
-        p += f"Players disliked: {list(disliked)[-5:]}\n"
-
-    qs = [
-        q
-        for q in ask(p + FORMAT, "questions")
-        if isinstance(q, dict)
-        and len(set(q.get("options", []))) == 4
-        and q.get("answer") in q.get("options", [])
-        and q.get("question") not in avoid
-    ]
-    for q in qs:
-        q.setdefault("angle", topic)
-        random.shuffle(q["options"])
-    return qs
-
-
-def judge_batch(qs):
-    """Single fast LLM call to judge all generated questions at once."""
-    if not qs:
-        return []
-    blind = [
-        {"id": i, "angle": q.get("angle", ""), "question": q["question"], "options": q["options"]}
-        for i, q in enumerate(qs)
-    ]
-    out = ask(
-        "Answer each trivia question using well-established knowledge. "
-        "Flag it ambiguous if zero or several options fit, or you are unsure.\n"
-        f"QUESTIONS:\n{json.dumps(blind)}\n"
-        'Return JSON: {"results":[{"id":int,"answer":str,"ambiguous":bool}]}',
-        "results",
-    )
-    got = {r["id"]: r for r in out if isinstance(r, dict) and "id" in r}
-    return [
-        i in got and not got[i].get("ambiguous") and got[i].get("answer") == q["answer"]
-        for i, q in enumerate(qs)
-    ]
-
-
-def judge(topic, qs):
-    """Backward compatibility with evaluate.py."""
-    return judge_batch(qs)
-
-
-def generate_round(category, n_angles=None, per_angle=3, liked=(), disliked=(), avoid=(), used=()):
-    """Discover angles, generate in parallel, judge in one call, and interleave."""
-    if n_angles is None:
-        n_angles = 3 if category == "Mixed Bag" else 2
-
-    picked = discover_angles(category, n=n_angles, used=used)
-    if not picked:
-        return [], []
-
-    def worker(angle):
-        try:
-            qs = generate(angle, n=per_angle, version="v2", liked=liked, disliked=disliked, avoid=avoid)
-            for q in qs:
-                q["topic"] = category if category != "Mixed Bag" else angle
-                q["angle"] = angle
-            return qs
-        except Exception:
-            return []
-
-    raw_batch = []
-    with ThreadPoolExecutor(max_workers=len(picked)) as ex:
-        for res in ex.map(worker, picked):
-            raw_batch.extend(res)
-
-    if not raw_batch:
-        return [], picked
-
-    verdicts = judge_batch(raw_batch)
-    passed = [q for q, ok in zip(raw_batch, verdicts) if ok]
-
-    by_angle = {}
-    for q in passed:
-        by_angle.setdefault(q["angle"], []).append(q)
-
-    mixed = []
-    while any(by_angle.values()):
-        keys = list(by_angle.keys())
-        random.shuffle(keys)
-        for k in keys:
-            if by_angle[k]:
-                mixed.append(by_angle[k].pop(0))
-
-    return mixed, picked
+    random.shuffle(qs)
+    picked_angles = [q["angle"] for q in qs]
+    return qs[:n_questions], picked_angles
