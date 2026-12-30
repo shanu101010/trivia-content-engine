@@ -16,11 +16,10 @@ def _get_api_key():
     return key.strip()
 
 
-def _pick_working_model(api_key):
-    """Query Google's models endpoint once to pick an active generateContent model."""
-    global _CACHED_MODEL
+def _candidate_models(api_key):
+    """Fetch all generateContent models enabled for this key, newest Flash models first."""
     if _CACHED_MODEL:
-        return _CACHED_MODEL
+        return [_CACHED_MODEL]
 
     r = requests.get(
         "https://generativelanguage.googleapis.com/v1beta/models",
@@ -39,22 +38,30 @@ def _pick_working_model(api_key):
     if not usable:
         raise RuntimeError("No generateContent models enabled for this API key.")
 
-    # Prefer fast Flash models in order
-    for preferred in ("gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"):
-        if preferred in usable:
-            _CACHED_MODEL = preferred
-            return _CACHED_MODEL
+    # Sort: prefer flash models (newest versions first), avoid deprecated 2.5-flash-lite/2.0/1.5
+    def score(name):
+        n = name.lower()
+        s = 0
+        if "flash" in n:
+            s += 100
+        if "lite" in n:
+            s += 10
+        if "3." in n or "3-" in n:
+            s += 50
+        elif "2.5" in n:
+            s += 20
+        if "preview" in n or "exp" in n:
+            s -= 5
+        return s
 
-    # Otherwise pick the first flash model available, or the first usable model
-    flash = [m for m in usable if "flash" in m.lower()]
-    _CACHED_MODEL = flash[0] if flash else usable[0]
-    return _CACHED_MODEL
+    return sorted(usable, key=score, reverse=True)
 
 
 def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), used=()):
-    """Pulls live trivia questions directly from Gemini's native REST API."""
+    """Pulls live trivia questions directly from Gemini's native REST API, auto-skipping 404 models."""
+    global _CACHED_MODEL
     api_key = _get_api_key()
-    model_name = _pick_working_model(api_key)
+    models = _candidate_models(api_key)
 
     if category == "Mixed Bag":
         scope = (
@@ -87,7 +94,6 @@ def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), use
         '"answer":str,"angle":str,"topic":str}]}'
     )
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {
@@ -96,9 +102,22 @@ def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), use
         },
     }
 
-    r = requests.post(url, params={"key": api_key}, json=payload, timeout=20)
-    if r.status_code != 200:
-        raise RuntimeError(f"[model={model_name}] HTTP {r.status_code}: {r.text[:250]}")
+    r = None
+    last_err = None
+    for model_name in models:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+        resp = requests.post(url, params={"key": api_key}, json=payload, timeout=20)
+        if resp.status_code == 200:
+            _CACHED_MODEL = model_name
+            r = resp
+            break
+        last_err = f"[model={model_name}] HTTP {resp.status_code}: {resp.text[:250]}"
+        if resp.status_code == 404:
+            continue
+        raise RuntimeError(last_err)
+
+    if r is None:
+        raise RuntimeError(f"All models failed. Last error: {last_err}")
 
     body = r.json()
     text = body["candidates"][0]["content"]["parts"][0]["text"]
