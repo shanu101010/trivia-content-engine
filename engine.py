@@ -125,7 +125,7 @@ def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), use
     r = None
     last_err = None
     for model_name in models:
-        url = "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)" + model_name + ":generateContent"
+        url = "https://generativelanguage.googleapis.com/v1beta/models/" + model_name + ":generateContent"
         resp = requests.post(url, params={"key": api_key}, json=payload, timeout=25)
         if resp.status_code == 200:
             _CACHED_MODEL = model_name
