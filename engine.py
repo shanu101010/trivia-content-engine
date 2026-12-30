@@ -1,0 +1,48 @@
+import json, os, random, requests
+from openai import OpenAI
+
+MODEL = os.getenv("LLM_MODEL", "gemini-3.8-flash")
+BASE = os.getenv("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/")
+
+def ask(prompt):
+    client = OpenAI(api_key=os.environ["GEMINI_API_KEY"], base_url=BASE, max_retries=6)
+    r = client.chat.completions.create(
+        model=MODEL, response_format={"type": "json_object"},
+        messages=[{"role": "user", "content": prompt}])
+    return json.loads(r.choices[0].message.content)
+
+def source(topic):
+    r = requests.get("https://en.wikipedia.org/w/api.php", timeout=20,
+        headers={"User-Agent": "trivia-engine/0.1 (student project)"},
+        params={"action": "query", "format": "json", "generator": "search",
+                "gsrsearch": topic, "gsrlimit": 1, "prop": "extracts", "explaintext": 1})
+    r.raise_for_status()
+    return next(iter(r.json()["query"]["pages"].values()))["extract"][:6000]
+
+FORMAT = ('Return JSON: {"questions":[{"question":str,"options":[4 strings],'
+          '"answer":str (exactly one of the options),"evidence":str}]}')
+
+def generate(topic, n=5, version="v2", liked=(), disliked=()):
+    p = f"Write {n} fun multiple-choice trivia questions about {topic} for Indian players. "
+    if version == "v2":
+        p += ("Use ONLY facts in the SOURCE. Put the supporting sentence in evidence. "
+              "Exactly one option may be correct. No 'currently' or 'latest' questions.\n"
+              f"SOURCE:\n{source(topic)}\n")
+    if liked: p += f"Players liked questions like: {list(liked)[-5:]}\n"
+    if disliked: p += f"Players disliked: {list(disliked)[-5:]}\n"
+    qs = [q for q in ask(p + FORMAT)["questions"]
+          if len(set(q["options"])) == 4 and q["answer"] in q["options"]]
+    for q in qs:
+        random.shuffle(q["options"])
+    return qs
+
+def judge(topic, qs):
+    """Independent check: the judge never sees the generator's answer key first."""
+    blind = [{"id": i, "question": q["question"], "options": q["options"]} for i, q in enumerate(qs)]
+    out = ask("Answer each question using the SOURCE plus well-established knowledge. "
+        "Flag it ambiguous if zero or several options fit, or you are unsure.\n"
+        f"SOURCE:\n{source(topic)}\nQUESTIONS:\n{json.dumps(blind)}\n"
+        'Return JSON: {"results":[{"id":int,"answer":str,"ambiguous":bool}]}')
+    got = {r["id"]: r for r in out["results"]}
+    return [i in got and not got[i]["ambiguous"] and got[i]["answer"] == q["answer"]
+            for i, q in enumerate(qs)]
