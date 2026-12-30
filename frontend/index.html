@@ -5,7 +5,8 @@
 *{box-sizing:border-box;margin:0;font-family:'Pixelify Sans',monospace}
 body{background:#0d0b1e}
 #app{position:relative;min-height:680px;display:flex;flex-direction:column;color:#fff;overflow:hidden;background:radial-gradient(#ffffff26 1px,transparent 1.5px) 0 0/22px 22px,#0d0b1e}
-.toran{height:34px;background:radial-gradient(circle at 50% 30%,#ffd23f 0 4px,#ff8a00 5px 11px,transparent 12px) 0 0/30px 30px repeat-x,linear-gradient(#2fe08a 0 4px,transparent 0)}
+.toran{position:relative;height:68px;flex:none;width:100%;z-index:10;overflow:visible;cursor:pointer;touch-action:none}
+#toran-canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 #game{flex:1;width:min(1000px,100%);margin:auto;padding:20px 16px;display:flex;flex-direction:column;justify-content:center;gap:16px}
 h1{font-size:clamp(2.6rem,9vw,6.5rem);line-height:1;text-align:center;color:#ff4fa3;text-shadow:5px 5px 0 #2fe08a}
 h2,p{text-align:center}h2{font-size:1.8rem;color:#ffd23f}p{font-size:1.15rem}
@@ -13,7 +14,9 @@ h2,p{text-align:center}h2{font-size:1.8rem;color:#ffd23f}p{font-size:1.15rem}
 button{padding:14px;border:4px solid #fff;background:#ff4fa3;color:#fff;font-size:1.15rem;font-weight:700;cursor:pointer;box-shadow:6px 6px 0 #2fe08a}
 button:hover:enabled{transform:translate(-2px,-2px)}button:active:enabled{transform:translate(4px,4px);box-shadow:none}
 .tile{min-height:120px}.tile span{display:block;font-size:2.4rem}
+.tile.mixed{grid-column:1/-1;background:#ff8a00;box-shadow:6px 6px 0 #ff4fa3;min-height:76px;display:flex;align-items:center;justify-content:center;gap:12px}
 header{display:flex;justify-content:space-between;font-size:1.2rem;color:#2fe08a}
+.badge{display:inline-block;padding:2px 8px;background:#5b5bff;color:#fff;border:2px solid #fff;font-size:.85rem;margin-left:8px}
 .time{height:18px;border:3px solid #fff}.time i{display:block;height:100%;background:#ffd23f}
 .play{display:grid;gap:22px}.opts{display:grid;gap:14px;align-content:center}
 #card{min-height:220px;background:#ffd9ec;color:#2b0a3d;border:6px solid #ff4fa3;box-shadow:10px 10px 0 #5b5bff;padding:24px;display:grid;place-items:center;text-align:center;font-size:1.6rem;font-weight:700;touch-action:pan-y;animation:in .4s steps(5)}
@@ -30,7 +33,7 @@ header{display:flex;justify-content:space-between;font-size:1.2rem;color:#2fe08a
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 /* readable text: pixel font only for titles */
 p,button,#card,header{font-family:system-ui,sans-serif}
-.road{height:80px}#app{min-height:560px}.toran{flex:none}
+.road{height:80px}#app{min-height:560px}
 button{font-size:1.15rem;line-height:1.3}
 @media(min-width:800px){#game{width:min(1100px,100%);padding:16px 32px}h1{font-size:clamp(3rem,7vw,5.5rem)}.play{align-items:stretch}#card{font-size:1.75rem}}
 p{font-size:clamp(1.1rem,2.2vw,1.35rem);line-height:1.5}
@@ -38,14 +41,254 @@ header{font-size:clamp(1.15rem,2vw,1.4rem);font-weight:700}
 button{font-size:clamp(1.15rem,1.8vw,1.35rem);min-height:64px;overflow-wrap:anywhere}
 #card{font-size:clamp(1.4rem,2.8vw,2.1rem);line-height:1.4}
 .tile{min-height:clamp(110px,18vh,150px)}
-@media(max-width:480px){#game{padding:14px 12px;gap:12px}h1{font-size:3rem}#card{min-height:170px;padding:18px}.road{height:60px}.tile{font-size:1.05rem}}
+@media(max-width:480px){#game{padding:14px 12px;gap:12px}h1{font-size:3rem}#card{min-height:170px;padding:18px}.road{height:60px}.tile{font-size:1.05rem}.toran{height:58px}}
 /* keep question screen short so the decorations stay visible */
 #app{min-height:540px}#game{gap:10px;padding-top:10px;padding-bottom:10px}
-.toran{height:26px}.road{height:60px;flex:none}.road svg{zoom:.8}
+.road{height:60px;flex:none}.road svg{zoom:.8}
 button{min-height:52px;padding:10px;font-size:1.1rem}.tile{min-height:110px}
 .play{gap:16px}.opts{gap:10px}#card{min-height:130px;padding:16px;font-size:clamp(1.15rem,2.2vw,1.6rem)}
 @media(max-width:799px){.opts{grid-template-columns:1fr 1fr}.opts button{font-size:1rem}}
-</style></head><body><div id="app"><div class="toran"></div><div id="game"></div><div class="road" id="road"></div></div><script>
+</style></head><body><div id="app"><div class="toran" id="toran"><canvas id="toran-canvas"></canvas></div><div id="game"></div><div class="road" id="road"></div></div><script>
+// === 3D INTERACTIVE PIXEL MARIGOLD TORAN ===
+(function(){
+  const wrap = document.getElementById('toran');
+  const cv = document.getElementById('toran-canvas');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 68, dpr = 1;
+  let beads = [];
+  let petals = [];
+  let pointer = {x:-999, y:-999, down:false, px:-999, py:-999};
+
+  const MARIGOLD = ['#7a2300','#b83b00','#e85d04','#ff8a00','#ffb703','#ffd23f','#fff3a1'];
+  const LEAF = ['#0b5e36','#168a52','#2fe08a','#86f7be'];
+  const GOLD = ['#6e4d00','#c99700','#ffd23f','#fff3b0'];
+
+  function resize(){
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = wrap.clientWidth || 800;
+    H = wrap.clientHeight || 68;
+    cv.width = Math.round(W * dpr);
+    cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    build();
+  }
+
+  function build(){
+    beads = [];
+    const spacing = W < 500 ? 28 : 34;
+    const count = Math.ceil(W / spacing) + 1;
+    const swags = Math.max(2, Math.round(W / 280));
+    for(let i = 0; i < count; i++){
+      const x = i * spacing;
+      const t = (i / Math.max(1, count - 1));
+      const sag = Math.abs(Math.sin(t * Math.PI * swags)) * 18;
+      const baseLen = 14 + sag;
+      const isBell = i % 3 === 1;
+      beads.push({
+        anchorX: x, anchorY: 5,
+        len: baseLen,
+        angle: 0, vel: 0,
+        r: isBell ? 10 : 12,
+        isBell,
+        phase: i * 0.7,
+        z: (i % 2 === 0) ? 1 : -1
+      });
+    }
+  }
+
+  function pxRect(x, y, s, col){
+    ctx.fillStyle = col;
+    ctx.fillRect(Math.round(x), Math.round(y), s, s);
+  }
+
+  function draw3DPixelMarigold(cx, cy, r, tilt, depth){
+    const s = 3;
+    const ox = Math.sin(tilt) * 4;
+    // Drop shadow for 3D lift
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(Math.round(cx - r + 2), Math.round(cy - r + 4), r*2, r*2);
+
+    // Layered voxel rings (back -> front)
+    const layers = [
+      {rad: r,     dx: -ox*0.3, dy: 2,  c1: MARIGOLD[0], c2: MARIGOLD[1]},
+      {rad: r*0.85,dx: 0,       dy: 0,  c1: MARIGOLD[2], c2: MARIGOLD[3]},
+      {rad: r*0.62,dx: ox*0.35, dy: -2, c1: MARIGOLD[3], c2: MARIGOLD[4]},
+      {rad: r*0.38,dx: ox*0.6,  dy: -3, c1: MARIGOLD[5], c2: MARIGOLD[6]}
+    ];
+    layers.forEach((L, li)=>{
+      const g = Math.ceil(L.rad / s);
+      for(let gy = -g; gy <= g; gy++){
+        for(let gx = -g; gx <= g; gx++){
+          const dist = Math.hypot(gx*s, gy*s);
+          if(dist <= L.rad){
+            const edge = dist > L.rad - s;
+            const light = (gx + gy < 0);
+            const col = edge ? L.c1 : (light ? L.c2 : L.c1);
+            if(edge && Math.abs(gx) === g && Math.abs(gy) === g) continue;
+            pxRect(cx + L.dx + gx*s - s/2, cy + L.dy + gy*s - s/2, s, col);
+          }
+        }
+      }
+    });
+    // Specular pixel highlight
+    pxRect(cx + ox*0.6 - 3, cy - 5, 3, '#fff');
+  }
+
+  function draw3DPixelLeaf(x, y, ang){
+    ctx.save();
+    ctx.translate(Math.round(x), Math.round(y));
+    ctx.rotate(ang);
+    const s = 3;
+    for(let ry = 0; ry < 5; ry++){
+      const w = ry < 2 ? ry + 1 : 4 - (ry - 1);
+      for(let rx = -w; rx <= w; rx++){
+        const col = rx === 0 ? LEAF[3] : (rx < 0 ? LEAF[2] : (ry > 3 ? LEAF[0] : LEAF[1]));
+        pxRect(rx*s - s/2, ry*s, s, col);
+      }
+    }
+    ctx.restore();
+  }
+
+  function draw3DPixelBell(cx, cy, ang){
+    ctx.save();
+    ctx.translate(Math.round(cx), Math.round(cy));
+    ctx.rotate(ang * 0.8);
+    // Shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.4)';
+    ctx.fillRect(-5, 2, 12, 12);
+    // Bell body
+    pxRect(-3, 0, 3, GOLD[2]); pxRect(0, 0, 3, GOLD[1]);
+    pxRect(-6, 3, 3, GOLD[3]); pxRect(-3, 3, 3, GOLD[2]); pxRect(0, 3, 3, GOLD[1]); pxRect(3, 3, 3, GOLD[0]);
+    pxRect(-6, 6, 3, GOLD[2]); pxRect(-3, 6, 3, GOLD[3]); pxRect(0, 6, 3, GOLD[1]); pxRect(3, 6, 3, GOLD[0]);
+    pxRect(-9, 9, 3, GOLD[1]); pxRect(-6, 9, 3, GOLD[2]); pxRect(-3, 9, 3, GOLD[2]); pxRect(0, 9, 3, GOLD[1]); pxRect(3, 9, 3, GOLD[0]); pxRect(6, 9, 3, GOLD[0]);
+    // Clapper tassel
+    pxRect(-1, 12, 3, '#ff4fa3');
+    pxRect(-1, 15, 3, '#ff8a00');
+    ctx.restore();
+  }
+
+  function burst(x, y){
+    for(let i = 0; i < 6; i++){
+      petals.push({
+        x, y,
+        vx: (Math.random() - 0.5) * 3.8,
+        vy: -1.5 + Math.random() * 2.5,
+        c: MARIGOLD[3 + Math.floor(Math.random()*4)],
+        life: 1,
+        s: Math.random() > 0.5 ? 4 : 3
+      });
+    }
+  }
+
+  function pushAt(x, y, vx){
+    beads.forEach(b=>{
+      const bx = b.anchorX + Math.sin(b.angle) * b.len;
+      const by = b.anchorY + Math.cos(b.angle) * b.len;
+      const d = Math.hypot(x - bx, y - by);
+      if(d < 46){
+        const force = (1 - d/46) * (vx ? vx * 0.015 : (x < bx ? 0.14 : -0.14));
+        b.vel += Math.max(-0.28, Math.min(0.28, force));
+        if(Math.abs(b.vel) > 0.09 && Math.random() < 0.35) burst(bx, by);
+      }
+    });
+  }
+
+  wrap.addEventListener('pointerdown', e=>{
+    const r = wrap.getBoundingClientRect();
+    pointer.down = true;
+    pointer.x = pointer.px = e.clientX - r.left;
+    pointer.y = pointer.py = e.clientY - r.top;
+    pushAt(pointer.x, pointer.y, 0);
+  });
+  wrap.addEventListener('pointermove', e=>{
+    const r = wrap.getBoundingClientRect();
+    const nx = e.clientX - r.left, ny = e.clientY - r.top;
+    const vx = nx - pointer.px;
+    pointer.x = nx; pointer.y = ny;
+    pushAt(nx, ny, vx);
+    pointer.px = nx; pointer.py = ny;
+  });
+  window.addEventListener('pointerup', ()=>{ pointer.down = false; });
+
+  let t = 0;
+  function tick(){
+    t += 0.03;
+    ctx.clearRect(0, 0, W, H);
+
+    // Top green pixel rope with 3D highlight
+    ctx.fillStyle = '#0b5e36';
+    ctx.fillRect(0, 4, W, 6);
+    ctx.fillStyle = '#2fe08a';
+    ctx.fillRect(0, 2, W, 4);
+    ctx.fillStyle = '#86f7be';
+    for(let rx = 0; rx < W; rx += 12) ctx.fillRect(rx, 2, 6, 2);
+
+    // Mango leaves behind strands
+    for(let i = 0; i < beads.length; i++){
+      const b = beads[i];
+      draw3DPixelLeaf(b.anchorX + 14, 6, Math.sin(t + b.phase)*0.08 + b.angle*0.4);
+    }
+
+    // Spring-pendulum physics + draw marigold strands
+    beads.forEach(b=>{
+      const breeze = Math.sin(t * 0.9 + b.phase) * 0.004;
+      const acc = -0.14 * b.angle - 0.08 * b.vel + breeze;
+      b.vel += acc;
+      b.vel *= 0.96;
+      b.angle += b.vel;
+      b.angle = Math.max(-0.9, Math.min(0.9, b.angle));
+
+      const ex = b.anchorX + Math.sin(b.angle) * b.len;
+      const ey = b.anchorY + Math.cos(b.angle) * b.len;
+
+      // Pixel thread
+      ctx.strokeStyle = '#ffd23f';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(b.anchorX, b.anchorY);
+      ctx.lineTo(ex, ey);
+      ctx.stroke();
+
+      // Secondary upper marigold bud
+      if(b.len > 22){
+        draw3DPixelMarigold(
+          b.anchorX + Math.sin(b.angle) * (b.len * 0.5),
+          b.anchorY + Math.cos(b.angle) * (b.len * 0.5),
+          7, b.angle, b.z
+        );
+      }
+
+      // Main 3D marigold flower
+      draw3DPixelMarigold(ex, ey, b.r, b.angle, b.z);
+
+      // Hanging brass pixel bell on every 3rd strand
+      if(b.isBell){
+        draw3DPixelBell(ex, ey + b.r - 2, b.angle * 1.4);
+      }
+    });
+
+    // Falling pixel petals
+    for(let i = petals.length - 1; i >= 0; i--){
+      const p = petals[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.14;
+      p.life -= 0.025;
+      if(p.life <= 0 || p.y > H + 20){ petals.splice(i, 1); continue; }
+      ctx.globalAlpha = Math.max(0, p.life);
+      pxRect(p.x, p.y, p.s, p.c);
+    }
+    ctx.globalAlpha = 1;
+
+    requestAnimationFrame(tick);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  tick();
+})();
+
+// === EXISTING DESI PIXEL SPRITES & GAME ===
 const colors={k:'#111',y:'#ffd23f',g:'#2fe08a',w:'#fff',o:'#ff8a00',p:'#ff4fa3',b:'#a5623a'};
 function sprite(rows,px,cls,left){
   const r=rows.split('|');let s='';
@@ -60,28 +303,35 @@ const send=(type,data={})=>parent.postMessage({isStreamlitMessage:true,type:'str
 let qs=[],i,score,right,liked=[],disliked=[],topic,seen=null,timer;
 function el(tag,cls,text,to=game){const e=document.createElement(tag);e.className=cls;e.textContent=text;to.appendChild(e);return e}
 function start(t){
-  topic=t;clearInterval(timer);game.innerHTML='';
-  const c=el('div','center','');el('div','spin','☕',c).style.fontSize='4rem';el('h2','','Chai is brewing… '+t,c);el('p','','Writing and checking your questions.',c);
-  send('setComponentValue',{value:{id:Date.now(),topic:t,liked,disliked},dataType:'json'});
+  topic=t||'Mixed Bag';clearInterval(timer);game.innerHTML='';
+  const c=el('div','center','');el('div','spin','☕',c).style.fontSize='4rem';el('h2','','Chai is brewing… '+topic,c);el('p','','Mixing topics & checking your questions.',c);
+  send('setComponentValue',{value:{id:Date.now(),topic:topic,liked,disliked},dataType:'json'});
   liked=[];disliked=[];
 }
 function home(error){
   game.innerHTML='';el('h1','','Dimaag Arcade');
-  el('p','',error||'Pick a topic to start. You get 20 seconds a question.');
+  el('p','',error||'Mixed bag trivia! Touch the marigold toran above too.');
   const g=el('div','grid topics','');
+  const mix=el('button','tile mixed','',g);
+  el('span','','🎲',mix);
+  mix.append('Play Mixed Bag (All Topics)');
+  mix.onclick=()=>start('Mixed Bag');
   [['🏏','Cricket'],['🎬','Bollywood'],['♟️','Chess'],['🚀','Indian space programme']].forEach(([icon,name])=>{
-    const b=el('button','tile','',g);el('span','',icon,b);b.append(name==='Indian space programme'?'Space':name);b.onclick=()=>start(name);
+    const b=el('button','tile','',g);el('span','',icon,b);b.append(name==='Indian space programme'?'Space':name);b.onclick=()=>start('Mixed Bag');
   });
 }
 function show(){
   clearInterval(timer);game.innerHTML='';
   if(i>=qs.length){
     const c=el('div','center','');el('h2','','Round done',c);el('b','',right+'/'+qs.length,c);el('p','',score+' points',c);
-    el('button','','Play '+(topic==='Indian space programme'?'space':topic)+' again').onclick=()=>start(topic);
-    el('button','','Change topic').onclick=()=>home();return;
+    el('button','','Play Mixed Bag again').onclick=()=>start('Mixed Bag');
+    el('button','','Home').onclick=()=>home();return;
   }
   const q=qs[i];let left=20,done=false,x=null;
-  const h=el('header','','');el('span','','Question '+(i+1)+' of '+qs.length,h);const pts=el('span','','⭐ '+score,h);
+  const h=el('header','','');
+  const qlbl=el('span','','Question '+(i+1)+' of '+qs.length,h);
+  if(q.topic){const bd=el('span','badge',q.topic==='Indian space programme'?'Space':q.topic,qlbl);}
+  const pts=el('span','','⭐ '+score,h);
   const fill=el('i','','',el('div','time',''));fill.style.width='100%';
   const play=el('div','play','');const card=el('div','',q.question,play);card.id='card';const box=el('div','opts','',play);
   const opts=q.options.map(o=>{const b=el('button','',o,box);b.onclick=()=>answer(o,b);return b});
