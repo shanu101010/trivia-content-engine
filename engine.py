@@ -1,12 +1,14 @@
-import json, os, random, requests
+import json
+import os
+import random
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
+import requests
 from openai import OpenAI
 
 MODEL = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
 BASE = os.getenv("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/")
 
-# Kept as category keys for compatibility with app.py; no hardcoded sub-topics.
 ANGLES = {
     "Cricket": [],
     "Bollywood": [],
@@ -19,6 +21,7 @@ FORMAT = (
     '"answer":str (exactly one of the options),"evidence":str,"angle":str}]}'
 )
 
+
 def _client():
     return OpenAI(
         api_key=os.environ["GEMINI_API_KEY"],
@@ -26,6 +29,7 @@ def _client():
         max_retries=1,
         timeout=20,
     )
+
 
 def ask(prompt, key):
     r = _client().chat.completions.create(
@@ -35,9 +39,10 @@ def ask(prompt, key):
         messages=[{"role": "user", "content": prompt}],
     )
     data = json.loads(r.choices[0].message.content)
-    if isinstance(data, list) and data and key in data[0]:
+    if isinstance(data, list) and data and isinstance(data[0], dict) and key in data[0]:
         data = data[0]
     return data[key] if isinstance(data, dict) else data
+
 
 @lru_cache(maxsize=64)
 def source(topic):
@@ -61,8 +66,9 @@ def source(topic):
         return ""
     return next(iter(pages.values())).get("extract", "")[:4000]
 
+
 def discover_angles(category, n=3, used=()):
-    """Dynamically brainstorm fresh, diverse Wikipedia-worthy sub-topics for any category."""
+    """Dynamically brainstorm fresh, diverse Wikipedia-worthy sub-topics."""
     if category == "Mixed Bag":
         prompt = (
             f"Give me {n} diverse, specific, fun trivia sub-topics for Indian players "
@@ -81,6 +87,7 @@ def discover_angles(category, n=3, used=()):
     prompt += 'Return JSON: {"angles":[str]}'
     angles = ask(prompt, "angles")
     return [a for a in angles if isinstance(a, str) and a not in used][:n]
+
 
 def generate(topic, n=3, version="v2", liked=(), disliked=(), avoid=()):
     """Generate grounded questions for a single angle/topic."""
@@ -109,8 +116,10 @@ def generate(topic, n=3, version="v2", liked=(), disliked=(), avoid=()):
         p += f"Players disliked: {list(disliked)[-5:]}\n"
 
     qs = [
-        q for q in ask(p + FORMAT, "questions")
-        if len(set(q.get("options", []))) == 4
+        q
+        for q in ask(p + FORMAT, "questions")
+        if isinstance(q, dict)
+        and len(set(q.get("options", []))) == 4
         and q.get("answer") in q.get("options", [])
         and q.get("question") not in avoid
     ]
@@ -118,6 +127,7 @@ def generate(topic, n=3, version="v2", liked=(), disliked=(), avoid=()):
         q.setdefault("angle", topic)
         random.shuffle(q["options"])
     return qs
+
 
 def judge_batch(qs):
     """Single fast LLM call to judge all generated questions at once."""
@@ -134,24 +144,20 @@ def judge_batch(qs):
         'Return JSON: {"results":[{"id":int,"answer":str,"ambiguous":bool}]}',
         "results",
     )
-    got = {r["id"]: r for r in out}
+    got = {r["id"]: r for r in out if isinstance(r, dict) and "id" in r}
     return [
-        i in got and not got[i]["ambiguous"] and got[i]["answer"] == q["answer"]
+        i in got and not got[i].get("ambiguous") and got[i].get("answer") == q["answer"]
         for i, q in enumerate(qs)
     ]
 
+
 def judge(topic, qs):
-    """Kept for backward compatibility with evaluate.py."""
+    """Backward compatibility with evaluate.py."""
     return judge_batch(qs)
 
+
 def generate_round(category, n_angles=None, per_angle=3, liked=(), disliked=(), avoid=(), used=()):
-    """
-    Fast open-ended round generator:
-    1. Discovers 2 (single topic) or 3 (Mixed Bag) fresh angles.
-    2. Generates questions in parallel (single wave).
-    3. Judges the entire combined batch in ONE single LLM call.
-    4. Interleaves results so back-to-back questions are never from the same angle.
-    """
+    """Discover angles, generate in parallel, judge in one call, and interleave."""
     if n_angles is None:
         n_angles = 3 if category == "Mixed Bag" else 2
 
@@ -180,10 +186,10 @@ def generate_round(category, n_angles=None, per_angle=3, liked=(), disliked=(), 
     verdicts = judge_batch(raw_batch)
     passed = [q for q, ok in zip(raw_batch, verdicts) if ok]
 
-    # Interleave by angle so consecutive questions are from different topics/movies
     by_angle = {}
     for q in passed:
         by_angle.setdefault(q["angle"], []).append(q)
+
     mixed = []
     while any(by_angle.values()):
         keys = list(by_angle.keys())
