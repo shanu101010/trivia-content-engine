@@ -1,0 +1,79 @@
+<!doctype html><html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0;font-family:system-ui,sans-serif}
+body{background:transparent;color:#2b1a0e}
+#game{background:#fff;border:2px solid #ffd9bd;border-radius:28px;padding:20px;min-height:600px;overflow:hidden}
+header{display:flex;justify-content:space-between;font-weight:700;font-size:1.05rem}
+.bar{display:flex;gap:6px;margin:14px 0 18px}
+.bar i{flex:1;height:7px;border-radius:9px;background:#ffe3cf}
+.bar i.ok{background:#3ee6a0}.bar i.no{background:#ff5d73}
+#card{background:#ff6a13;color:#fff;border-radius:24px;padding:28px 20px;min-height:150px;display:grid;place-items:center;text-align:center;font-size:1.3rem;font-weight:800;line-height:1.4;box-shadow:0 14px 0 -4px #ff6a1355,0 28px 0 -10px #ff6a1325;touch-action:pan-y;cursor:grab;animation:in .4s}
+#options{margin-top:40px;display:grid;gap:10px}
+button{width:100%;padding:15px;border:2px solid #ffb98a;border-radius:16px;background:#fff;color:#2b1a0e;font-size:1rem;font-weight:600;cursor:pointer;transition:transform .15s}
+button:hover:enabled{transform:translateY(-2px);background:#fff1e6}
+button.ok{background:#3ee6a0;color:#06331f;animation:pop .35s}
+button.no{background:#ff5d73;animation:shake .35s}
+.rate{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+button.gold,button.gold:hover:enabled{background:#ff6a13;color:#fff;border:0}
+.end{text-align:center;padding-top:120px}.end b{display:block;font-size:4.5rem;color:#ff6a13;margin:12px}
+@keyframes in{from{opacity:0;transform:translateY(30px) scale(.94)}}
+@keyframes pop{50%{transform:scale(1.05)}}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div id="game"></div><script>
+const game=document.getElementById('game');
+const send=(type,data={})=>parent.postMessage({isStreamlitMessage:true,type:'streamlit:'+type,...data},'*');
+let qs=[],round,i,score,streak,marks,liked,disliked,answered;
+
+function el(tag,cls,text,parentEl=game){
+  const e=document.createElement(tag);e.className=cls;e.textContent=text;parentEl.appendChild(e);return e;
+}
+function show(){
+  game.innerHTML='';
+  if(i>=qs.length){
+    const end=el('div','end','');
+    el('h2','','Round complete',end);el('b','',score+'/'+qs.length,end);
+    el('p','',score==qs.length?'Perfect round!':'Start a new round to beat it.',end);
+    send('setComponentValue',{value:{round,liked,disliked},dataType:'json'});
+    return;
+  }
+  const q=qs[i];answered=false;
+  const head=el('header','','');
+  el('span','','🔥 Streak '+streak,head);el('span','','⭐ '+score*100,head);
+  const bar=el('div','bar','');
+  qs.forEach((_,n)=>el('i',marks[n]||'','',bar));
+  const card=el('div','',q.question);card.id='card';
+  const box=el('div','','');box.id='options';
+  q.options.forEach(o=>{
+    const b=el('button','',o,box);
+    b.onclick=()=>{
+      answered=true;
+      const right=o===q.answer;
+      score+=right;streak=right?streak+1:0;marks[i]=right?'ok':'no';
+      [...box.children].forEach(c=>{c.disabled=true;if(c.textContent===q.answer)c.className='ok'});
+      if(!right)b.className='no';
+      bar.children[i].className=marks[i];
+      head.children[0].textContent='🔥 Streak '+streak;
+      head.children[1].textContent='⭐ '+score*100;
+      const rate=el('div','rate','');
+      el('button','','👎 Skip',rate).onclick=()=>next(false);
+      el('button','gold','👍 More like this',rate).onclick=()=>next(true);
+    };
+  });
+  let x=null;
+  card.onpointerdown=e=>{x=e.clientX;card.setPointerCapture(e.pointerId)};
+  card.onpointermove=e=>{if(x!==null&&answered){const d=e.clientX-x;card.style.transform=`translateX(${d}px) rotate(${d/20}deg)`}};
+  card.onpointerup=e=>{const d=e.clientX-x;x=null;if(answered&&Math.abs(d)>90)next(d>0);else card.style.transform=''};
+}
+function next(like){(like?liked:disliked).push(qs[i].question);i++;show()}
+
+addEventListener('message',e=>{
+  if(e.data.type!=='streamlit:render')return;
+  const a=e.data.args;
+  if(a.round===round)return;
+  round=a.round;qs=a.questions;i=score=streak=0;marks=[];liked=[];disliked=[];show();
+});
+send('componentReady',{apiVersion:1});
+send('setFrameHeight',{height:660});
+</script></body></html>
