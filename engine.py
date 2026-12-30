@@ -1,26 +1,34 @@
 import json
 import os
 import random
+import streamlit as st
 from openai import OpenAI
 
-MODEL = os.getenv("LLM_MODEL", "gemini-2.5-flash")
-BASE = os.getenv("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/")
+# Always use an active Gemini model; ignore stale retired values like gemini-2.0-flash
+CANDIDATE_MODELS = ["gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-1.5-flash"]
+BASE = "https://generativelanguage.googleapis.com/v1beta/openai/"
+
+
+def _get_api_key():
+    key = os.environ.get("GEMINI_API_KEY")
+    if not key and "GEMINI_API_KEY" in st.secrets:
+        key = st.secrets["GEMINI_API_KEY"]
+    if not key:
+        raise KeyError("GEMINI_API_KEY")
+    return key
 
 
 def _client():
-    api_key = os.environ.get("GEMINI_API_KEY")
-    if not api_key:
-        raise KeyError("GEMINI_API_KEY")
     return OpenAI(
-        api_key=api_key,
+        api_key=_get_api_key(),
         base_url=BASE,
-        max_retries=1,
-        timeout=20,
+        max_retries=0,
+        timeout=15,
     )
 
 
 def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), used=()):
-    """Pulls live trivia questions directly from the Gemini API."""
+    """Pulls live trivia questions directly from Gemini API, auto-switching if a model returns 404."""
     if category == "Mixed Bag":
         scope = (
             "a balanced MIXED BAG for Indian players containing EXACTLY: "
@@ -52,15 +60,26 @@ def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), use
         '"answer":str,"angle":str,"topic":str}]}'
     )
 
-    try:
-        r = _client().chat.completions.create(
-            model=MODEL,
-            response_format={"type": "json_object"},
-            max_tokens=1500,
-            messages=[{"role": "user", "content": prompt}],
-        )
-    except Exception as e:
-        raise RuntimeError(f"[model={MODEL}, base={BASE}] {e}") from e
+    client = _client()
+    r = None
+    last_err = None
+    for model_name in CANDIDATE_MODELS:
+        try:
+            r = client.chat.completions.create(
+                model=model_name,
+                response_format={"type": "json_object"},
+                max_tokens=1500,
+                messages=[{"role": "user", "content": prompt}],
+            )
+            break
+        except Exception as e:
+            last_err = f"[model={model_name}] {e}"
+            if "404" in str(e):
+                continue
+            raise RuntimeError(last_err) from e
+
+    if r is None:
+        raise RuntimeError(f"All models failed. Last error: {last_err}")
 
     data = json.loads(r.choices[0].message.content)
     raw = data.get("questions", []) if isinstance(data, dict) else []
