@@ -2,32 +2,34 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;font-family:'Pixelify Sans',monospace}
 html,body{
   background:#0d0b1e !important;
   overflow:hidden;
+  width:100%;
   height:100%;
 }
 #app{
   position:relative;
+  width:100%;
+  height:100vh;
   height:100dvh;
-  max-height:100vh;
-  min-height:480px;
   display:flex;
   flex-direction:column;
+  justify-content:space-between;
   color:#fff;
   background:radial-gradient(#ffffff26 1px,transparent 1.5px) 0 0/22px 22px,#0d0b1e;
   overflow:hidden;
 }
 
-/* 3D Interactive Marigold Toran — locked at top */
+/* 3D Interactive Marigold Toran — ALWAYS fully visible at top */
 .toran{
   position:relative;
-  height:68px;
-  flex:0 0 68px;
+  height:clamp(54px, 10vh, 72px);
+  flex:0 0 clamp(54px, 10vh, 72px);
   width:100%;
   z-index:10;
   cursor:pointer;
@@ -46,71 +48,78 @@ html,body{
   image-rendering:pixelated;
 }
 
-/* Main game stage — flexes & scrolls internally so toran & road NEVER get pushed */
+/* Main game stage — fills exact remaining space between toran and road */
 #game{
-  flex:1 1 auto;
+  flex:1 1 0;
   min-height:0;
-  overflow-y:auto;
   width:min(1040px,100%);
   margin:0 auto;
-  padding:8px 16px;
+  padding:clamp(4px, 1.2vh, 14px) clamp(10px, 2.5vw, 24px);
   display:flex;
   flex-direction:column;
   justify-content:center;
-  gap:10px;
+  gap:clamp(6px, 1.2vh, 12px);
   z-index:5;
+  overflow-y:auto;
   scrollbar-width:thin;
   scrollbar-color:#ff4fa3 transparent;
 }
 h1{
-  font-size:clamp(2.2rem,6.5vw,4.6rem);
+  font-size:clamp(2rem, min(7vw, 8vh), 4.6rem);
   line-height:1;
   text-align:center;
   color:#ff4fa3;
-  text-shadow:5px 5px 0 #2fe08a, 0 0 18px rgba(255,79,163,.35);
+  text-shadow:4px 4px 0 #2fe08a, 0 0 18px rgba(255,79,163,.35);
   animation:titlePop .5s steps(4);
 }
 h2,p{text-align:center}
-h2{font-size:clamp(1.25rem,3vw,1.65rem);color:#ffd23f}
-p{font-family:system-ui,sans-serif;font-size:clamp(.92rem,1.8vw,1.1rem);line-height:1.35;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.55)}
+h2{font-size:clamp(1.1rem, 2.8vh, 1.65rem);color:#ffd23f}
+p{font-family:system-ui,sans-serif;font-size:clamp(.82rem, 1.9vh, 1.1rem);line-height:1.3;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,.55)}
 
-.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(6px, 1.2vh, 10px)}
 button{
   font-family:system-ui,sans-serif;
-  padding:10px 12px;
-  min-height:46px;
+  padding:clamp(6px, 1.2vh, 12px) clamp(8px, 1.5vw, 14px);
+  min-height:clamp(36px, 6.2vh, 52px);
   border:3px solid #fff;
   background:#ff4fa3;
   color:#fff;
-  font-size:clamp(.92rem,1.6vw,1.1rem);
+  font-size:clamp(.82rem, min(2.4vw, 2vh), 1.1rem);
   font-weight:700;
   cursor:pointer;
-  box-shadow:5px 5px 0 #2fe08a;
+  box-shadow:4px 4px 0 #2fe08a;
   transition:transform .12s steps(2), box-shadow .12s steps(2), background .15s;
   overflow-wrap:anywhere;
 }
-button:hover:enabled{transform:translate(-2px,-2px);box-shadow:7px 7px 0 #2fe08a}
+button:hover:enabled{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #2fe08a}
 button:active:enabled{transform:translate(3px,3px);box-shadow:none}
 
-.tile{min-height:clamp(76px,13vh,110px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
-.tile span{font-size:clamp(1.6rem,3.5vw,2.1rem);transition:transform .2s steps(3)}
+.tile{
+  min-height:clamp(58px, 12vh, 106px);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+}
+.tile span{font-size:clamp(1.3rem, 3.4vh, 2.1rem);transition:transform .2s steps(3)}
 .tile:hover span{transform:scale(1.18) rotate(-6deg)}
 .tile.mixed{
   grid-column:1/-1;
-  min-height:clamp(54px,9vh,68px);
+  min-height:clamp(42px, 7.5vh, 64px);
   flex-direction:row;
   gap:10px;
   background:#ff8a00;
-  box-shadow:5px 5px 0 #ff4fa3;
+  box-shadow:4px 4px 0 #ff4fa3;
 }
-.tile.mixed:hover{box-shadow:7px 7px 0 #ffd23f}
+.tile.mixed:hover{box-shadow:6px 6px 0 #ffd23f}
 
 header{
   font-family:system-ui,sans-serif;
   display:flex;
   justify-content:space-between;
   align-items:center;
-  font-size:clamp(.9rem,1.8vw,1.15rem);
+  font-size:clamp(.82rem, 2vh, 1.15rem);
   font-weight:700;
   color:#2fe08a;
   text-shadow:0 2px 4px rgba(0,0,0,.6);
@@ -118,51 +127,59 @@ header{
 }
 .badge{
   display:inline-block;
-  padding:2px 7px;
+  padding:2px 6px;
   background:#5b5bff;
   color:#fff;
   border:2px solid #fff;
-  font-size:.75rem;
+  font-size:.72rem;
   margin-left:6px;
   vertical-align:middle;
 }
-.time{height:12px;border:3px solid #fff;background:rgba(13,11,30,.55);overflow:hidden;flex-shrink:0}
+.time{
+  height:clamp(8px, 1.5vh, 12px);
+  border:2px solid #fff;
+  background:rgba(13,11,30,.55);
+  overflow:hidden;
+  flex-shrink:0;
+}
 .time i{display:block;height:100%;background:linear-gradient(90deg,#ffd23f,#ff8a00);transition:width .1s linear}
 
-.play{display:grid;gap:12px;min-height:0}
-.opts{display:grid;gap:8px;align-content:center}
+.play{display:grid;gap:clamp(8px, 1.5vh, 14px);min-height:0;align-items:center}
+.opts{display:grid;gap:clamp(6px, 1vh, 8px);align-content:center}
 #card{
   font-family:system-ui,sans-serif;
-  min-height:clamp(100px,18vh,160px);
+  min-height:clamp(74px, 16vh, 155px);
+  max-height:30vh;
+  overflow-y:auto;
   background:#ffd9ec;
   color:#2b0a3d;
-  border:5px solid #ff4fa3;
-  box-shadow:8px 8px 0 #5b5bff;
-  padding:14px 16px;
+  border:4px solid #ff4fa3;
+  box-shadow:6px 6px 0 #5b5bff;
+  padding:clamp(8px, 1.8vh, 18px) clamp(10px, 2vw, 18px);
   display:grid;
   place-items:center;
   text-align:center;
-  font-size:clamp(1.05rem,2.1vw,1.5rem);
+  font-size:clamp(.92rem, min(2.8vw, 2.5vh), 1.45rem);
   font-weight:700;
-  line-height:1.3;
+  line-height:1.28;
   touch-action:pan-y;
   animation:cardIn .35s steps(4);
 }
-.opts button{background:#1b1740;min-height:44px;padding:8px 10px}
+.opts button{background:#1b1740;min-height:clamp(34px, 5.8vh, 46px);padding:6px 10px}
 .opts button.ok{background:#12a15e;animation:popOk .35s steps(3)}
 .opts button.no{background:#e0284f;animation:shake .3s steps(3)}
 
-.center{text-align:center;display:grid;gap:10px;justify-items:center}
-.center b{font-size:clamp(3rem,8vw,4.5rem);color:#ff4fa3;text-shadow:4px 4px 0 #2fe08a}
+.center{text-align:center;display:grid;gap:clamp(6px, 1.2vh, 12px);justify-items:center}
+.center b{font-size:clamp(2.4rem, 8vh, 4.5rem);color:#ff4fa3;text-shadow:4px 4px 0 #2fe08a}
 .spin{animation:hop .55s steps(2) infinite;display:inline-block}
 
-/* === ROAD + AUTO + SEATED GIRL — locked at bottom === */
+/* === ROAD + AUTO + SEATED GIRL — ALWAYS fully visible at bottom === */
 .road{
   position:relative;
-  height:112px;
-  flex:0 0 112px;
-  border-bottom:22px solid #5b5bff;
-  box-shadow:inset 0 -8px 0 #2fe08a;
+  height:clamp(92px, 16vh, 118px);
+  flex:0 0 clamp(92px, 16vh, 118px);
+  border-bottom:clamp(16px, 3vh, 22px) solid #5b5bff;
+  box-shadow:inset 0 -6px 0 #2fe08a;
   overflow:hidden;
   z-index:6;
 }
@@ -235,12 +252,12 @@ header{
   color:#111;
   border:3px solid #111;
   box-shadow:4px 4px 0 #ff4fa3;
-  padding:4px 9px;
+  padding:3px 8px;
   font-family:'Pixelify Sans',monospace;
-  font-size:.88rem;
+  font-size:clamp(.72rem, 1.8vh, .88rem);
   font-weight:700;
   white-space:nowrap;
-  margin-bottom:5px;
+  margin-bottom:4px;
   margin-left:8px;
   transition:transform .18s steps(3), background .18s;
 }
@@ -286,7 +303,7 @@ header{
 @keyframes puffRight{0%{transform:translate(0,0) scale(.6);opacity:.9}100%{transform:translate(18px,-10px) scale(1.6);opacity:0}}
 @keyframes hop{50%{transform:translateY(-14px)}}
 @keyframes girlHop{50%{transform:translateY(-12px)}}
-@keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
 @keyframes titlePop{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
 @keyframes popOk{50%{transform:scale(1.04)}}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
@@ -294,19 +311,13 @@ header{
 @media(min-width:800px){
   .grid.topics{grid-template-columns:repeat(4,1fr)}
   .play{grid-template-columns:1fr 1fr;align-items:stretch}
-  #card{font-size:1.45rem}
 }
 @media(max-width:799px){
   .opts{grid-template-columns:1fr 1fr}
-  .opts button{font-size:.9rem;min-height:42px}
 }
 @media(max-width:480px){
-  .toran{height:58px;flex:0 0 58px}
-  .road{height:102px;flex:0 0 102px}
-  #game{padding:6px 10px;gap:8px}
-  h1{font-size:2.3rem}
-  #card{min-height:90px;padding:10px 12px;font-size:.98rem}
-  .bubble{font-size:.76rem;padding:3px 7px}
+  .auto-wrap,.girl-wrap{transform-origin:bottom left;transform:scale(.85)}
+  .road{height:94px;flex:0 0 94px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -390,13 +401,13 @@ function spawnConfetti(){
     for(let i = 0; i < count; i++){
       const x = i * spacing;
       const t = i / Math.max(1, count - 1);
-      const sag = Math.abs(Math.sin(t * Math.PI * swags)) * 18;
+      const sag = Math.abs(Math.sin(t * Math.PI * swags)) * (H * 0.24);
       const isBell = i % 3 === 1;
       beads.push({
-        anchorX: x, anchorY: 6,
-        len: 14 + sag,
+        anchorX: x, anchorY: 5,
+        len: Math.max(10, H * 0.2) + sag,
         angle: 0, vel: 0,
-        r: isBell ? 10 : 12,
+        r: isBell ? 9 : 11,
         isBell, phase: i * 0.7
       });
     }
@@ -502,183 +513,10 @@ function spawnConfetti(){
       const ey = b.anchorY + Math.cos(b.angle)*b.len;
       ctx.strokeStyle='#ffd23f'; ctx.lineWidth=2;
       ctx.beginPath(); ctx.moveTo(b.anchorX,b.anchorY); ctx.lineTo(ex,ey); ctx.stroke();
-      if(b.len>24) drawMarigold(b.anchorX+Math.sin(b.angle)*(b.len*0.5), b.anchorY+Math.cos(b.angle)*(b.len*0.5), 7, b.angle);
+      if(b.len>24) drawMarigold(b.anchorX+Math.sin(b.angle)*(b.len*0.5), b.anchorY+Math.cos(b.angle)*(b.len*0.5), 6, b.angle);
       drawMarigold(ex, ey, b.r, b.angle);
       if(b.isBell) drawBell(ex, ey+b.r-2, b.angle*1.4);
     });
 
     for(let i=petals.length-1;i>=0;i--){
-      const p=petals[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=0.14; p.life-=0.025;
-      if(p.life<=0 || p.y>H+20){ petals.splice(i,1); continue; }
-      ctx.globalAlpha=Math.max(0,p.life); px(p.x,p.y,p.s,p.c);
-    }
-    ctx.globalAlpha=1;
-    requestAnimationFrame(tick);
-  }
-  window.addEventListener('resize', resize);
-  resize(); tick();
-})();
-
-// === LEVEL PIXEL RICKSHAW (GREEN FRONT FACING LEFT, OPEN CABIN) ===
-const rc = {k:'#111111',t:'#9b8b7a',g:'#28b85c',d:'#1d8a45',s:'#b5bcc2',o:'#e88c3a',c:'#2e3538',w:'#9aa5a0',r:'#8c1d18'};
-(function(){
-  const rows = [
-    '....kkkkkkkkkk....',
-    '...kttttttttttk...',
-    '..kttttttttttttk..',
-    '..ksst.......ttk..',
-    '..ksst.......ttk..',
-    '..koog.......ttk..',
-    '.kcccg......ggtk..',
-    '.kggg.......gggk..',
-    '.kccggkkkkkgggddkk',
-    '..kcck.....kccck..',
-    '..kwkk.....kkwkk..',
-    '..kkk.......kkk...'
-  ];
-  let s = '';
-  rows.forEach((row,y)=>[...row].forEach((ch,x)=>{ if(rc[ch]) s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${rc[ch]}"/>`; }));
-  document.getElementById('auto-wrap').insertAdjacentHTML(
-    'beforeend',
-    `<svg class="auto-svg" viewBox="0 0 ${rows[0].length} ${rows.length}" width="${rows[0].length*6}" height="${rows.length*6}" shape-rendering="crispEdges">${s}</svg>`
-  );
-})();
-
-// === PIXEL GIRL IN GREEN KURTI (STANDING + SEATED INSIDE CABIN) ===
-const gc = {h:'#171219',k:'#0e0a10',f:'#e09a6f',s:'#c47b52',e:'#2b1a0e',l:'#8f3d2e',g:'#167a57',d:'#0e523a',y:'#f5e27a'};
-(function(){
-  const rows = [
-    '...kkkkkk...',
-    '..khhhhhhk..',
-    '.khhfhhfhhk.',
-    '.khffffffhk.',
-    '.khfeffefhk.',
-    '.khffsffshk.',
-    '..kffllffk..',
-    '...kksskk...',
-    '..kgyssygk..',
-    '.kgdgyygdgk.',
-    '.kggdggdggk.',
-    '.kydggggdyk.',
-    '..kggggggk..',
-    '..kggddggk..',
-    '..kgg..ggk..'
-  ];
-  let s = '';
-  rows.forEach((row,y)=>[...row].forEach((ch,x)=>{ if(gc[ch]) s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${gc[ch]}"/>`; }));
-  document.getElementById('girl-sprite').innerHTML =
-    `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" width="${rows[0].length*3}" height="${rows.length*3}" shape-rendering="crispEdges">${s}</svg>`;
-
-  const seatedRows = rows.slice(0, 10);
-  let ss = '';
-  seatedRows.forEach((row,y)=>[...row].forEach((ch,x)=>{ if(gc[ch]) ss+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${gc[ch]}"/>`; }));
-  document.getElementById('girl-seated').innerHTML =
-    `<svg viewBox="0 0 ${seatedRows[0].length} ${seatedRows.length}" width="${seatedRows[0].length*3}" height="${seatedRows.length*3}" shape-rendering="crispEdges">${ss}</svg>`;
-})();
-
-const bubble = document.getElementById('girl-bubble');
-const girlWrap = document.getElementById('girl-wrap');
-function say(text, cheer=false){
-  bubble.textContent = text;
-  bubble.classList.toggle('cheer', cheer);
-  girlWrap.classList.remove('cheer');
-  if(cheer){
-    void girlWrap.offsetWidth;
-    girlWrap.classList.add('cheer');
-  }
-}
-
-// === TRIVIA GAME ENGINE ===
-const game=document.getElementById('game');
-const send=(type,data={})=>parent.postMessage({isStreamlitMessage:true,type:'streamlit:'+type,...data},'*');
-let qs=[],i,score,right,liked=[],disliked=[],topic,seen=null,timer;
-function el(tag,cls,text,to=game){const e=document.createElement(tag);e.className=cls;e.textContent=text;to.appendChild(e);return e}
-
-function start(t){
-  topic=t||'Mixed Bag';clearInterval(timer);game.innerHTML='';
-  say('Bhaiyya!');
-  const c=el('div','center','');
-  el('div','spin','☕',c).style.fontSize='4rem';
-  el('h2','','Chai is brewing… '+(topic==='Indian space programme'?'Space':topic),c);
-  el('p','',topic==='Mixed Bag'?'Mixing topics & checking your questions.':'Writing and checking your questions.',c);
-  send('setComponentValue',{value:{id:Date.now(),topic,liked,disliked},dataType:'json'});
-  liked=[];disliked=[];
-}
-
-function home(error){
-  say('Bhaiyya!');
-  game.innerHTML='';
-  el('h1','','Dimaag Arcade');
-  el('p','',error||'Pick a topic or play Mixed Bag! Swipe the marigold toran above.');
-  const g=el('div','grid topics','');
-  const mix=el('button','tile mixed','',g);
-  el('span','','🎲',mix);
-  mix.append('Play Mixed Bag (All Topics)');
-  mix.onclick=()=>start('Mixed Bag');
-  [['🏏','Cricket'],['🎬','Bollywood'],['♟️','Chess'],['🚀','Indian space programme']].forEach(([icon,name])=>{
-    const b=el('button','tile','',g);
-    el('span','',icon,b);
-    b.append(name==='Indian space programme'?'Space':name);
-    b.onclick=()=>start(name);
-  });
-}
-
-function show(){
-  clearInterval(timer);game.innerHTML='';
-  if(i>=qs.length){
-    say('Wow, you know your stuff!', right>0);
-    const c=el('div','center','');
-    el('h2','','Round done',c);
-    el('b','',right+'/'+qs.length,c);
-    el('p','',score+' points',c);
-    el('button','','Play '+(topic==='Indian space programme'?'Space':topic)+' again',c).onclick=()=>start(topic);
-    el('button','','Home',c).onclick=()=>home();
-    return;
-  }
-  const q=qs[i];let left=20,done=false,x=null;
-  say('Bhaiyya!');
-  const h=el('header','','');
-  const qlbl=el('span','','Question '+(i+1)+' of '+qs.length,h);
-  if(q.topic){el('span','badge',q.topic==='Indian space programme'?'Space':q.topic,qlbl);}
-  const pts=el('span','','⭐ '+score,h);
-  const fill=el('i','','',el('div','time',''));fill.style.width='100%';
-  const play=el('div','play','');
-  const card=el('div','',q.question,play);card.id='card';
-  const box=el('div','opts','',play);
-  const opts=q.options.map(o=>{const b=el('button','',o,box);b.onclick=()=>answer(o,b);return b});
-  const rate=el('div','grid','');rate.style.cssText='visibility:hidden';
-  el('button','','👎 Skip',rate).onclick=()=>next(false);
-  el('button','','👍 More like this',rate).onclick=()=>next(true);
-
-  function answer(o,b){
-    done=true;clearInterval(timer);
-    if(o===q.answer){
-      right++;score+=100+Math.round(left)*5;pts.textContent='⭐ '+score;
-      say('Wow, you know your stuff!', true);
-      spawnConfetti();
-    }else if(b){
-      b.className='no';
-    }
-    opts.forEach(c=>{c.disabled=true;if(c.textContent===q.answer)c.className='ok'});
-    rate.style.visibility='visible';
-  }
-  timer=setInterval(()=>{left-=.1;fill.style.width=left*5+'%';if(left<=0)answer(null)},100);
-  card.onpointerdown=e=>{x=e.clientX;card.setPointerCapture(e.pointerId)};
-  card.onpointermove=e=>{if(x!==null&&done){const d=e.clientX-x;card.style.transform=`translateX(${d}px) rotate(${d/18}deg)`}};
-  card.onpointerup=e=>{const d=e.clientX-x;x=null;if(done&&Math.abs(d)>80)next(d>0);else card.style.transform=''};
-}
-
-function next(like){(like?liked:disliked).push(qs[i].question);i++;show()}
-
-addEventListener('message',e=>{
-  if(e.data.type!=='streamlit:render')return;
-  const a=e.data.args;if(a.reply===seen)return;seen=a.reply;
-  if(a.questions.length){qs=a.questions;i=score=right=0;show()}else home(a.error);
-});
-send('componentReady',{apiVersion:1});
-const sendHeight=()=>send('setFrameHeight',{height:Math.max(480,window.parent!==window?Math.min(720,Math.max(520,window.screen.height*0.82)):window.innerHeight)});
-window.addEventListener('resize',sendHeight);
-sendHeight();
-</script>
-</body>
-</html>
+      const p=petals[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=0.14; p
