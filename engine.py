@@ -30,16 +30,28 @@ def source(topic):
 FORMAT = ('Return JSON: {"questions":[{"question":str,"options":[4 strings],'
           '"answer":str (exactly one of the options),"evidence":str}]}')
 
-def generate(topic, n=5, version="v2", liked=(), disliked=()):
+ANGLES = {
+    "Cricket": ["Cricket World Cup", "Indian Premier League", "Sachin Tendulkar", "MS Dhoni", "Virat Kohli", "Kapil Dev", "Mithali Raj"],
+    "Bollywood": ["Sholay", "Lagaan", "Shah Rukh Khan", "Dilwale Dulhania Le Jayenge", "3 Idiots", "A. R. Rahman", "Amitabh Bachchan"],
+    "Chess": ["Chess", "Viswanathan Anand", "Magnus Carlsen", "Gukesh Dommaraju", "Chaturanga", "World Chess Championship"],
+    "Indian space programme": ["Chandrayaan-3", "Mars Orbiter Mission", "ISRO", "Rakesh Sharma", "Aditya-L1", "Aryabhata satellite"],
+}
+
+def generate(topic, n=5, version="v2", liked=(), disliked=(), avoid=()):
     p = f"Write {n} fun multiple-choice trivia questions about {topic} for Indian players. "
     if version == "v2":
         p += ("Use ONLY facts in the SOURCE. Put the supporting sentence in evidence. "
               "Exactly one option may be correct. No 'currently' or 'latest' questions.\n"
               f"SOURCE:\n{source(topic)}\n")
+    p += ("Make them playful: surprising facts, little stories, 'guess who' clues. "
+          "Short questions in simple English. Avoid dull date or number recall. "
+          "Each question must test a different fact. ")
+    if avoid: p += f"Do not repeat or reword these: {list(avoid)[-30:]}\n"
     if liked: p += f"Players liked questions like: {list(liked)[-5:]}\n"
     if disliked: p += f"Players disliked: {list(disliked)[-5:]}\n"
     qs = [q for q in ask(p + FORMAT, "questions")
-          if len(set(q["options"])) == 4 and q["answer"] in q["options"]]
+          if len(set(q["options"])) == 4 and q["answer"] in q["options"]
+          and q["question"] not in avoid]
     for q in qs:
         random.shuffle(q["options"])
     return qs
