@@ -25,15 +25,16 @@ html,body{
   overflow:hidden;
 }
 
-/* 3D Interactive Marigold Toran — ALWAYS fully visible at top */
+/* 3D Interactive Marigold Toran — extra vertical room so swinging bells/petals never clip */
 .toran{
   position:relative;
-  height:clamp(54px, 10vh, 72px);
-  flex:0 0 clamp(54px, 10vh, 72px);
+  height:clamp(66px, 12vh, 92px);
+  flex:0 0 clamp(66px, 12vh, 92px);
   width:100%;
   z-index:10;
   cursor:pointer;
   touch-action:none;
+  overflow:visible;
 }
 #toran-canvas{display:block;width:100%;height:100%;image-rendering:pixelated}
 
@@ -48,7 +49,7 @@ html,body{
   image-rendering:pixelated;
 }
 
-/* Main game stage — fills exact remaining space between toran and road */
+/* Main game stage */
 #game{
   flex:1 1 0;
   min-height:0;
@@ -65,11 +66,11 @@ html,body{
   scrollbar-color:#ff4fa3 transparent;
 }
 h1{
-  font-size:clamp(2rem, min(7vw, 8vh), 4.6rem);
-  line-height:1;
+  font-size:clamp(2.8rem, min(10vw, 11vh), 6.2rem);
+  line-height:.98;
   text-align:center;
   color:#ff4fa3;
-  text-shadow:4px 4px 0 #2fe08a, 0 0 18px rgba(255,79,163,.35);
+  text-shadow:5px 5px 0 #2fe08a, 0 0 22px rgba(255,79,163,.4);
   animation:titlePop .5s steps(4);
 }
 h2,p{text-align:center}
@@ -318,6 +319,7 @@ header{
 @media(max-width:480px){
   .auto-wrap,.girl-wrap{transform-origin:bottom left;transform:scale(.85)}
   .road{height:94px;flex:0 0 94px}
+  h1{font-size:clamp(2.5rem, 11vw, 3.6rem)}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -374,12 +376,12 @@ function spawnConfetti(){
   requestAnimationFrame(fxLoop);
 })();
 
-// === 3D INTERACTIVE PIXEL MARIGOLD TORAN ===
+// === 3D INTERACTIVE PIXEL MARIGOLD TORAN (SAFE BOUNDS — NO CLIPPING) ===
 (function(){
   const wrap = document.getElementById('toran');
   const cv = document.getElementById('toran-canvas');
   const ctx = cv.getContext('2d');
-  let W = 0, H = 68, dpr = 1;
+  let W = 0, H = 80, dpr = 1;
   let beads = [], petals = [];
   let pointer = {px:-999, py:-999};
 
@@ -390,7 +392,7 @@ function spawnConfetti(){
   function resize(){
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = wrap.clientWidth || 800;
-    H = wrap.clientHeight || 68;
+    H = wrap.clientHeight || 80;
     cv.width = Math.round(W * dpr);
     cv.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -398,16 +400,17 @@ function spawnConfetti(){
     const spacing = W < 500 ? 28 : 34;
     const count = Math.ceil(W / spacing) + 1;
     const swags = Math.max(2, Math.round(W / 280));
+    const maxLen = Math.max(24, H - 36); // Reserve space for flower radius + bell + swing
     for(let i = 0; i < count; i++){
       const x = i * spacing;
       const t = i / Math.max(1, count - 1);
-      const sag = Math.abs(Math.sin(t * Math.PI * swags)) * (H * 0.24);
+      const sag = Math.abs(Math.sin(t * Math.PI * swags));
       const isBell = i % 3 === 1;
       beads.push({
         anchorX: x, anchorY: 5,
-        len: Math.max(10, H * 0.2) + sag,
+        len: 12 + sag * (maxLen - 12),
         angle: 0, vel: 0,
-        r: isBell ? 9 : 11,
+        r: isBell ? 8 : 10,
         isBell, phase: i * 0.7
       });
     }
@@ -416,14 +419,14 @@ function spawnConfetti(){
   function px(x,y,s,c){ ctx.fillStyle=c; ctx.fillRect(Math.round(x),Math.round(y),s,s); }
 
   function drawMarigold(cx, cy, r, tilt){
-    const s = 3, ox = Math.sin(tilt) * 4;
+    const s = 3, ox = Math.sin(tilt) * 3.5;
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
-    ctx.fillRect(Math.round(cx - r + 2), Math.round(cy - r + 4), r*2, r*2);
+    ctx.fillRect(Math.round(cx - r + 2), Math.round(cy - r + 3), r*2, r*2);
     [
       {rad:r,     dx:-ox*0.3, dy:2,  c1:MARIGOLD[0], c2:MARIGOLD[1]},
-      {rad:r*0.85,dx:0,       dy:0,  c1:MARIGOLD[2], c2:MARIGOLD[3]},
-      {rad:r*0.62,dx:ox*0.35, dy:-2, c1:MARIGOLD[3], c2:MARIGOLD[4]},
-      {rad:r*0.38,dx:ox*0.6,  dy:-3, c1:MARIGOLD[5], c2:MARIGOLD[6]}
+      {rad:r*0.84,dx:0,       dy:0,  c1:MARIGOLD[2], c2:MARIGOLD[3]},
+      {rad:r*0.60,dx:ox*0.35, dy:-2, c1:MARIGOLD[3], c2:MARIGOLD[4]},
+      {rad:r*0.36,dx:ox*0.6,  dy:-3, c1:MARIGOLD[5], c2:MARIGOLD[6]}
     ].forEach(L=>{
       const g = Math.ceil(L.rad / s);
       for(let gy=-g; gy<=g; gy++){
@@ -437,7 +440,7 @@ function spawnConfetti(){
         }
       }
     });
-    px(cx+ox*0.6-3, cy-5, 3, '#fff');
+    px(cx+ox*0.6-2, cy-4, 2, '#fff');
   }
 
   function drawLeaf(x, y, ang){
@@ -453,7 +456,7 @@ function spawnConfetti(){
   }
 
   function drawBell(cx, cy, ang){
-    ctx.save(); ctx.translate(Math.round(cx), Math.round(cy)); ctx.rotate(ang*0.8);
+    ctx.save(); ctx.translate(Math.round(cx), Math.round(cy)); ctx.rotate(ang*0.7);
     px(-3,0,3,GOLD[2]); px(0,0,3,GOLD[1]);
     px(-6,3,3,GOLD[3]); px(-3,3,3,GOLD[2]); px(0,3,3,GOLD[1]); px(3,3,3,GOLD[0]);
     px(-6,6,3,GOLD[2]); px(-3,6,3,GOLD[3]); px(0,6,3,GOLD[1]); px(3,6,3,GOLD[0]);
@@ -465,7 +468,7 @@ function spawnConfetti(){
   function burst(x, y){
     for(let i=0;i<6;i++){
       petals.push({
-        x, y, vx:(Math.random()-0.5)*3.8, vy:-1.5+Math.random()*2.5,
+        x, y, vx:(Math.random()-0.5)*3.4, vy:-1.2+Math.random()*2.2,
         c:MARIGOLD[3+Math.floor(Math.random()*4)], life:1, s:Math.random()>0.5?4:3
       });
     }
@@ -476,10 +479,10 @@ function spawnConfetti(){
       const bx = b.anchorX + Math.sin(b.angle)*b.len;
       const by = b.anchorY + Math.cos(b.angle)*b.len;
       const d = Math.hypot(x-bx, y-by);
-      if(d < 48){
-        const force = (1-d/48)*(vx ? vx*0.015 : (x<bx?0.15:-0.15));
-        b.vel += Math.max(-0.3, Math.min(0.3, force));
-        if(Math.abs(b.vel)>0.09 && Math.random()<0.38) burst(bx,by);
+      if(d < 52){
+        const force = (1-d/52)*(vx ? vx*0.015 : (x<bx?0.14:-0.14));
+        b.vel += Math.max(-0.28, Math.min(0.28, force));
+        if(Math.abs(b.vel)>0.08 && Math.random()<0.38) burst(bx,by);
       }
     });
   }
@@ -508,19 +511,19 @@ function spawnConfetti(){
     beads.forEach(b=>{
       b.vel += -0.14*b.angle - 0.08*b.vel + Math.sin(t*0.9+b.phase)*0.004;
       b.vel *= 0.96;
-      b.angle = Math.max(-0.9, Math.min(0.9, b.angle + b.vel));
+      b.angle = Math.max(-0.75, Math.min(0.75, b.angle + b.vel));
       const ex = b.anchorX + Math.sin(b.angle)*b.len;
       const ey = b.anchorY + Math.cos(b.angle)*b.len;
       ctx.strokeStyle='#ffd23f'; ctx.lineWidth=2;
       ctx.beginPath(); ctx.moveTo(b.anchorX,b.anchorY); ctx.lineTo(ex,ey); ctx.stroke();
-      if(b.len>24) drawMarigold(b.anchorX+Math.sin(b.angle)*(b.len*0.5), b.anchorY+Math.cos(b.angle)*(b.len*0.5), 6, b.angle);
+      if(b.len>28) drawMarigold(b.anchorX+Math.sin(b.angle)*(b.len*0.5), b.anchorY+Math.cos(b.angle)*(b.len*0.5), 6, b.angle);
       drawMarigold(ex, ey, b.r, b.angle);
-      if(b.isBell) drawBell(ex, ey+b.r-2, b.angle*1.4);
+      if(b.isBell) drawBell(ex, ey+b.r-2, b.angle*1.2);
     });
 
     for(let i=petals.length-1;i>=0;i--){
-      const p=petals[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=0.14; p.life-=0.025;
-      if(p.life<=0 || p.y>H+20){ petals.splice(i,1); continue; }
+      const p=petals[i]; p.x+=p.vx; p.y+=p.vy; p.vy+=0.14; p.life-=0.028;
+      if(p.life<=0 || p.y>H){ petals.splice(i,1); continue; }
       ctx.globalAlpha=Math.max(0,p.life); px(p.x,p.y,p.s,p.c);
     }
     ctx.globalAlpha=1;
@@ -696,7 +699,6 @@ function sendHeight(){
       vh = window.parent.innerHeight;
     }
   } catch (err) {}
-  // Leave a tiny 4px margin so Streamlit doesn't add an outer scrollbar
   send('setFrameHeight', { height: Math.max(400, vh - 4) });
 }
 window.addEventListener('resize', sendHeight);
