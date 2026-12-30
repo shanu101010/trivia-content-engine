@@ -14,11 +14,10 @@ def _get_api_key():
         key = st.secrets["GEMINI_API_KEY"]
     if not key:
         raise KeyError("GEMINI_API_KEY")
-    return key.strip()
+    return str(key).strip()
 
 
 def _candidate_models(api_key):
-    """Fetch all generateContent models enabled for this key, newest Flash models first."""
     if _CACHED_MODEL:
         return [_CACHED_MODEL]
 
@@ -58,14 +57,12 @@ def _candidate_models(api_key):
 
 
 def _match_answer(ans, opts):
-    """Match the answer even if the model adds extra spaces, casing, or 'A)' prefixes."""
     if ans in opts:
         return ans
     ans_low = ans.lower().strip()
     for o in opts:
         if o.lower().strip() == ans_low:
             return o
-    # Handle single-letter answers like "A", "B", "C", "D"
     if len(ans_low) == 1 and ans_low in ("a", "b", "c", "d"):
         idx = ord(ans_low) - ord("a")
         if 0 <= idx < len(opts):
@@ -74,7 +71,6 @@ def _match_answer(ans, opts):
 
 
 def _parse_json(text):
-    """Safely parse JSON even if wrapped in markdown code fences."""
     cleaned = text.strip()
     if cleaned.startswith("```"):
         cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", cleaned, flags=re.DOTALL).strip()
@@ -82,7 +78,6 @@ def _parse_json(text):
 
 
 def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), used=()):
-    """Pulls live trivia questions directly from Gemini's native REST API."""
     global _CACHED_MODEL
     api_key = _get_api_key()
     models = _candidate_models(api_key)
@@ -130,7 +125,7 @@ def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), use
     r = None
     last_err = None
     for model_name in models:
-        url = f"[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/){model_name}:generateContent"
+        url = "[https://generativelanguage.googleapis.com/v1beta/models/](https://generativelanguage.googleapis.com/v1beta/models/)" + model_name + ":generateContent"
         resp = requests.post(url, params={"key": api_key}, json=payload, timeout=25)
         if resp.status_code == 200:
             _CACHED_MODEL = model_name
@@ -171,7 +166,6 @@ def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), use
         if not q_text or not isinstance(raw_opts, list):
             continue
         opts = [str(o).strip() for o in raw_opts if str(o).strip()]
-        # Deduplicate while preserving order
         seen_opts = []
         for o in opts:
             if o not in seen_opts:
