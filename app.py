@@ -48,7 +48,7 @@ FAVICON_PNG = make_rickshaw_png()
 st.set_page_config(page_title="Dimaag Arcade", page_icon=FAVICON_PNG, layout="wide")
 st.markdown("""<style>
 header, footer {visibility:hidden}
-.stApp {background:transparent}
+.stApp {background:#0d0b1e}
 .block-container {padding:0; max-width:100%}
 iframe, [data-testid="stElementContainer"] {width:100% !important}
 [data-testid="stVerticalBlock"] {gap:0}
