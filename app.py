@@ -86,8 +86,7 @@ if msg and msg["id"] != s.reply:
     try:
         qs, new_angles = generate_round(
             chosen_topic,
-            n_angles=3 if chosen_topic == "Mixed Bag" else 2,
-            per_angle=3,
+            n_questions=8,
             liked=s.liked,
             disliked=s.disliked,
             avoid=s.asked,
@@ -97,7 +96,7 @@ if msg and msg["id"] != s.reply:
         s.used.extend(new_angles)
         s.asked += [q["question"] for q in s.qs]
         if not s.qs:
-            s.error = "No question passed the check. Try again."
+            s.error = "No questions generated. Try again."
     except KeyError as e:
         s.error = f"Missing {e}. Check the app's Secrets."
     except Exception as e:
