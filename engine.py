@@ -18,54 +18,43 @@ def _client():
     return OpenAI(
         api_key=os.environ["GEMINI_API_KEY"],
         base_url=BASE,
-        max_retries=1,
-        timeout=15,
+        max_retries=0,   # prevents 30s double-wait on slow responses
+        timeout=12,
     )
 
 
 def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), used=()):
-    """
-    Single fast LLM call: returns 8 verified, mixed-bag multiple-choice questions.
-    No Wikipedia hops or chained judge calls, so loading takes ~2-3 seconds.
-    """
     if category == "Mixed Bag":
         scope = (
-            "a TRUE MIXED BAG across completely different domains for Indian players "
-            "(e.g., Bollywood movies, Cricket, Chess, ISRO/space, Indian history, "
-            "mythology, food, music, pop culture, science, geography). "
-            "Every single question must be about a DIFFERENT sub-topic/movie/person/event."
+            "a balanced MIXED BAG for Indian players containing EXACTLY: "
+            "2 Cricket, 2 Bollywood, 2 Chess, and 2 Indian Space Programme (ISRO) questions."
         )
     else:
         scope = (
-            f"'{category}', mixing DIFFERENT eras, classics, modern hits, people, movies, "
-            "and events within this category. Every single question must be about a "
-            "DIFFERENT sub-topic (never ask two questions about the same movie/person)."
+            f"'{category}', mixing DIFFERENT eras, classics, modern hits, famous players/people, "
+            "and memorable events within this category."
         )
 
     prompt = (
-        f"Write exactly {n_questions} fun, factual multiple-choice trivia questions about {scope}\n"
+        f"Write exactly {n_questions} short, fun, factual multiple-choice trivia questions about {scope}\n"
         "Rules:\n"
-        "- Short questions in simple English with surprising facts or playful clues.\n"
-        "- Exactly 4 distinct options per question, and EXACTLY ONE unambiguously correct answer.\n"
-        "- Avoid dull date/number recall and avoid 'currently'/'latest' questions.\n"
-        "- Double-check every answer carefully before returning.\n"
+        "- Short question in simple English.\n"
+        "- Exactly 4 DISTINCT options per question, and EXACTLY ONE unambiguously correct answer.\n"
+        "- Set 'answer' to match one of the 4 options character-for-character.\n"
+        "- No 'currently'/'latest' questions.\n"
     )
     if avoid:
-        prompt += f"- Do NOT repeat or reword any of these questions: {list(avoid)[-25:]}\n"
-    if liked:
-        prompt += f"- Match the style of questions players liked: {list(liked)[-5:]}\n"
-    if disliked:
-        prompt += f"- Avoid the style of questions players disliked: {list(disliked)[-5:]}\n"
+        prompt += f"- Do NOT repeat these: {list(avoid)[-15:]}\n"
 
     prompt += (
-        'Return JSON: {"questions":[{"question":str,"options":[str,str,str,str],'
+        'Return JSON only: {"questions":[{"question":str,"options":[str,str,str,str],'
         '"answer":str,"angle":str,"topic":str}]}'
     )
 
     r = _client().chat.completions.create(
         model=MODEL,
-        reasoning_effort="low",
         response_format={"type": "json_object"},
+        max_tokens=1200,
         messages=[{"role": "user", "content": prompt}],
     )
     data = json.loads(r.choices[0].message.content)
@@ -73,22 +62,22 @@ def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), use
 
     qs = []
     for q in raw:
+        opts = q.get("options", [])
         if (
             isinstance(q, dict)
-            and len(set(q.get("options", []))) == 4
-            and q.get("answer") in q.get("options", [])
-            and q.get("question") not in avoid
+            and len(opts) == 4
+            and len(set(opts)) == 4
+            and q.get("answer") in opts
         ):
-            opts = list(q["options"])
-            random.shuffle(opts)
+            opts_copy = list(opts)
+            random.shuffle(opts_copy)
             qs.append({
                 "question": q["question"],
-                "options": opts,
+                "options": opts_copy,
                 "answer": q["answer"],
                 "angle": q.get("angle", category),
-                "topic": q.get("topic") or (category if category != "Mixed Bag" else q.get("angle", "Mixed")),
+                "topic": q.get("topic", category),
             })
 
     random.shuffle(qs)
-    picked_angles = [q["angle"] for q in qs]
-    return qs[:n_questions], picked_angles
+    return qs[:n_questions], [q["angle"] for q in qs]
