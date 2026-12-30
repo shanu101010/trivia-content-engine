@@ -3,10 +3,12 @@ import streamlit as st
 import streamlit.components.v1 as components
 from engine import generate, judge
 
-st.set_page_config(page_title="Swipe trivia", page_icon="🎯", layout="centered")
+st.set_page_config(page_title="Swipe trivia", page_icon="🎯", layout="wide")
 st.markdown("""<style>
 header, footer {visibility:hidden}
-.block-container {padding:1rem .75rem; max-width:480px}
+.stApp {background:#0d0b1e}
+.block-container {padding:0; max-width:100%}
+iframe {width:100%}
 </style>""", unsafe_allow_html=True)
 game = components.declare_component("swipe_game", path=str(Path(__file__).parent / "frontend"))
 
