@@ -56,6 +56,9 @@ def generate(topic, n=5, version="v2", liked=(), disliked=(), avoid=()):
         random.shuffle(q["options"])
     return qs
 
+def generate_mixed(angle, n=2, liked=(), disliked=(), avoid=()):
+    return generate(angle, n=n, version="v2", liked=liked, disliked=disliked, avoid=avoid)
+
 def judge(topic, qs):
     """Independent check: the judge never sees the generator's answer key first."""
     blind = [{"id": i, "question": q["question"], "options": q["options"]} for i, q in enumerate(qs)]
