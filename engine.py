@@ -24,7 +24,7 @@ def _client():
         api_key=os.environ["GEMINI_API_KEY"],
         base_url=BASE,
         max_retries=1,
-        timeout=45,
+        timeout=20,
     )
 
 def ask(prompt, key):
@@ -35,7 +35,6 @@ def ask(prompt, key):
         messages=[{"role": "user", "content": prompt}],
     )
     data = json.loads(r.choices[0].message.content)
-    # The model may return {key: [...]}, [{key: [...]}] or a bare list
     if isinstance(data, list) and data and key in data[0]:
         data = data[0]
     return data[key] if isinstance(data, dict) else data
@@ -44,7 +43,7 @@ def ask(prompt, key):
 def source(topic):
     r = requests.get(
         "https://en.wikipedia.org/w/api.php",
-        timeout=20,
+        timeout=12,
         headers={"User-Agent": "trivia-engine/0.1 (student project)"},
         params={
             "action": "query",
@@ -62,7 +61,7 @@ def source(topic):
         return ""
     return next(iter(pages.values())).get("extract", "")[:4000]
 
-def discover_angles(category, n=4, used=()):
+def discover_angles(category, n=3, used=()):
     """Dynamically brainstorm fresh, diverse Wikipedia-worthy sub-topics for any category."""
     if category == "Mixed Bag":
         prompt = (
@@ -83,7 +82,7 @@ def discover_angles(category, n=4, used=()):
     angles = ask(prompt, "angles")
     return [a for a in angles if isinstance(a, str) and a not in used][:n]
 
-def generate(topic, n=5, version="v2", liked=(), disliked=(), avoid=()):
+def generate(topic, n=3, version="v2", liked=(), disliked=(), avoid=()):
     """Generate grounded questions for a single angle/topic."""
     src = source(topic) if version == "v2" else ""
     if version == "v2" and not src:
@@ -103,7 +102,7 @@ def generate(topic, n=5, version="v2", liked=(), disliked=(), avoid=()):
         f'Set "angle" to "{topic}". '
     )
     if avoid:
-        p += f"Do not repeat or reword these: {list(avoid)[-30:]}\n"
+        p += f"Do not repeat or reword these: {list(avoid)[-20:]}\n"
     if liked:
         p += f"Players liked questions like: {list(liked)[-5:]}\n"
     if disliked:
@@ -120,16 +119,18 @@ def generate(topic, n=5, version="v2", liked=(), disliked=(), avoid=()):
         random.shuffle(q["options"])
     return qs
 
-def judge(topic, qs):
-    """Independent check: the judge never sees the generator's answer key first."""
+def judge_batch(qs):
+    """Single fast LLM call to judge all generated questions at once."""
     if not qs:
         return []
-    blind = [{"id": i, "question": q["question"], "options": q["options"]} for i, q in enumerate(qs)]
-    src = source(topic)
+    blind = [
+        {"id": i, "angle": q.get("angle", ""), "question": q["question"], "options": q["options"]}
+        for i, q in enumerate(qs)
+    ]
     out = ask(
-        "Answer each question using the SOURCE plus well-established knowledge. "
+        "Answer each trivia question using well-established knowledge. "
         "Flag it ambiguous if zero or several options fit, or you are unsure.\n"
-        f"SOURCE:\n{src}\nQUESTIONS:\n{json.dumps(blind)}\n"
+        f"QUESTIONS:\n{json.dumps(blind)}\n"
         'Return JSON: {"results":[{"id":int,"answer":str,"ambiguous":bool}]}',
         "results",
     )
@@ -139,44 +140,10 @@ def judge(topic, qs):
         for i, q in enumerate(qs)
     ]
 
-def generate_round(category, n_angles=3, per_angle=2, liked=(), disliked=(), avoid=(), used=()):
+def judge(topic, qs):
+    """Kept for backward compatibility with evaluate.py."""
+    return judge_batch(qs)
+
+def generate_round(category, n_angles=None, per_angle=3, liked=(), disliked=(), avoid=(), used=()):
     """
-    Open-ended round generator:
-    1. Discovers fresh sub-topics dynamically (no fixed list).
-    2. Generates + judges them in parallel for speed.
-    3. Interleaves results so back-to-back questions are never from the same angle.
-    """
-    picked = discover_angles(category, n=n_angles, used=used)
-
-    def worker(angle):
-        qs = generate(angle, n=per_angle, version="v2", liked=liked, disliked=disliked, avoid=avoid)
-        if not qs:
-            return []
-        verdicts = judge(angle, qs)
-        out = []
-        for q, ok in zip(qs, verdicts):
-            if ok:
-                q["topic"] = category if category != "Mixed Bag" else angle
-                q["angle"] = angle
-                out.append(q)
-        return out
-
-    batch = []
-    if picked:
-        with ThreadPoolExecutor(max_workers=len(picked)) as ex:
-            for res in ex.map(worker, picked):
-                batch.extend(res)
-
-    # Interleave by angle so consecutive questions are from different topics/movies
-    by_angle = {}
-    for q in batch:
-        by_angle.setdefault(q["angle"], []).append(q)
-    mixed = []
-    while any(by_angle.values()):
-        keys = list(by_angle.keys())
-        random.shuffle(keys)
-        for k in keys:
-            if by_angle[k]:
-                mixed.append(by_angle[k].pop(0))
-
-    return mixed, picked
+    Fast open-ended round generator:
