@@ -1,40 +1,57 @@
 <!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box;margin:0;font-family:system-ui,sans-serif}
-#game{height:660px;border-radius:32px;background:#ff5a0a;color:#fff;padding:22px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
-h1{font-size:3.6rem;line-height:.98;letter-spacing:-2px;margin-top:24px}
-p{font-size:1.05rem;font-weight:600}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:auto}
-button{padding:14px;border:0;border-radius:18px;background:#fff;color:#2b1204;font-size:1rem;font-weight:700;cursor:pointer;box-shadow:0 5px 0 #b33c00}
-button:active:enabled{transform:translateY(4px);box-shadow:none}
-.tile{height:112px;font-size:1.15rem}.tile span{display:block;font-size:2.2rem}
-header{display:flex;justify-content:space-between;font-weight:800;font-size:1.1rem}
-.time{height:10px;border-radius:9px;background:#b33c00;overflow:hidden}
-.time i{display:block;height:100%;background:#fff}
-#card{flex:1;background:#fff;color:#2b1204;border-radius:28px;padding:22px;display:grid;place-items:center;text-align:center;font-size:1.4rem;font-weight:800;line-height:1.35;touch-action:none;animation:in .35s}
-.ok{background:#12a15e;color:#fff;animation:pop .3s}.no{background:#2b1204;color:#fff;animation:shake .3s}
-.center{margin:auto;text-align:center}.center b{display:block;font-size:6rem}
-.spin{width:70px;height:70px;border:9px solid #ffffff55;border-top-color:#fff;border-radius:50%;margin:0 auto 24px;animation:turn 1s linear infinite}
-@keyframes in{from{opacity:0;transform:translateY(40px) rotate(4deg)}}
-@keyframes pop{50%{transform:scale(1.04)}}
+*{box-sizing:border-box;margin:0;font-family:'Pixelify Sans',monospace}
+body{background:#0d0b1e}
+#app{position:relative;min-height:680px;display:flex;flex-direction:column;color:#fff;overflow:hidden;background:radial-gradient(#ffffff26 1px,transparent 1.5px) 0 0/22px 22px,#0d0b1e}
+.toran{height:34px;background:radial-gradient(circle at 50% 30%,#ffd23f 0 4px,#ff8a00 5px 11px,transparent 12px) 0 0/30px 30px repeat-x,linear-gradient(#2fe08a 0 4px,transparent 0)}
+#game{flex:1;width:min(1000px,100%);margin:auto;padding:20px 16px;display:flex;flex-direction:column;justify-content:center;gap:16px}
+h1{font-size:clamp(2.6rem,9vw,6.5rem);line-height:1;text-align:center;color:#ff4fa3;text-shadow:5px 5px 0 #2fe08a}
+h2,p{text-align:center}h2{font-size:1.8rem;color:#ffd23f}p{font-size:1.15rem}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+button{padding:14px;border:4px solid #fff;background:#ff4fa3;color:#fff;font-size:1.15rem;font-weight:700;cursor:pointer;box-shadow:6px 6px 0 #2fe08a}
+button:hover:enabled{transform:translate(-2px,-2px)}button:active:enabled{transform:translate(4px,4px);box-shadow:none}
+.tile{min-height:120px}.tile span{display:block;font-size:2.4rem}
+header{display:flex;justify-content:space-between;font-size:1.2rem;color:#2fe08a}
+.time{height:18px;border:3px solid #fff}.time i{display:block;height:100%;background:#ffd23f}
+.play{display:grid;gap:22px}.opts{display:grid;gap:14px;align-content:center}
+#card{min-height:220px;background:#ffd9ec;color:#2b0a3d;border:6px solid #ff4fa3;box-shadow:10px 10px 0 #5b5bff;padding:24px;display:grid;place-items:center;text-align:center;font-size:1.6rem;font-weight:700;touch-action:pan-y;animation:in .4s steps(5)}
+.opts button{background:#1b1740}.opts button.ok{background:#12a15e}.opts button.no{background:#e0284f;animation:shake .3s steps(3)}
+.center{text-align:center;display:grid;gap:18px;justify-items:center}.center b{font-size:6rem;color:#ff4fa3}
+.road{position:relative;height:110px;border-bottom:26px solid #5b5bff;box-shadow:inset 0 -8px 0 #2fe08a}
+.road svg{position:absolute;bottom:4px}.auto{animation:drive 11s linear infinite}
+.spin{animation:hop .6s steps(2) infinite}
+@keyframes drive{from{left:-120px}to{left:100%}}
+@keyframes hop{50%{transform:translateY(-16px)}}
+@keyframes in{from{opacity:0;transform:translateY(30px)}}
 @keyframes shake{25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
-@keyframes turn{to{transform:rotate(360deg)}}
-</style></head><body><div id="game"></div><script>
+@media(min-width:800px){.grid.topics{grid-template-columns:repeat(4,1fr)}.play{grid-template-columns:1fr 1fr}#card{font-size:2rem}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><div id="app"><div class="toran"></div><div id="game"></div><div class="road" id="road"></div></div><script>
+const colors={k:'#111',y:'#ffd23f',g:'#2fe08a',w:'#fff',o:'#ff8a00',p:'#ff4fa3',b:'#a5623a'};
+function sprite(rows,px,cls,left){
+  const r=rows.split('|');let s='';
+  r.forEach((row,y)=>[...row].forEach((c,x)=>{if(colors[c])s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${colors[c]}"/>`}));
+  document.getElementById('road').insertAdjacentHTML('beforeend',`<svg viewBox="0 0 ${r[0].length} ${r.length}" class="${cls}" style="left:${left}" width="${r[0].length*px}" height="${r.length*px}" shape-rendering="crispEdges">${s}</svg>`);
+}
+sprite('...yyyyyy....|..yyyyyyyy...|..yk.ww.ky...|..yk.ww.kyy..|.gggggggggg..|.ggggyygggggy|.gggggggggggg|..kk.....kk..|..kk.....kk..',7,'auto','0');
+sprite('..w.w...|...w....|wwwwww..|wbbbbwww|wbbbbw.w|wbbbbwww|.wwww...',6,'','6%');
+sprite('...y...|..yoy..|..ooo..|...o...|ppppppp|.bbbbb.|..bbb..',6,'','88%');
 const game=document.getElementById('game');
 const send=(type,data={})=>parent.postMessage({isStreamlitMessage:true,type:'streamlit:'+type,...data},'*');
 let qs=[],i,score,right,liked=[],disliked=[],topic,seen=null,timer;
 function el(tag,cls,text,to=game){const e=document.createElement(tag);e.className=cls;e.textContent=text;to.appendChild(e);return e}
 function start(t){
   topic=t;clearInterval(timer);game.innerHTML='';
-  const c=el('div','center','');el('div','spin','',c);el('h2','','Cooking your '+t+' round',c);el('p','','Writing and checking. This can take a minute.',c);
+  const c=el('div','center','');el('div','spin','☕',c).style.fontSize='4rem';el('h2','','Chai is brewing… '+t,c);el('p','','Writing and checking your questions.',c);
   send('setComponentValue',{value:{id:Date.now(),topic:t,liked,disliked},dataType:'json'});
   liked=[];disliked=[];
 }
 function home(error){
-  game.innerHTML='';el('h1','','Think fast. Swipe faster.');
+  game.innerHTML='';el('h1','','Dimaag Arcade');
   el('p','',error||'Pick a topic to start. You get 20 seconds a question.');
-  const g=el('div','grid','');
+  const g=el('div','grid topics','');
   [['🏏','Cricket'],['🎬','Bollywood'],['♟️','Chess'],['🚀','Indian space programme']].forEach(([icon,name])=>{
     const b=el('button','tile','',g);el('span','',icon,b);b.append(name==='Indian space programme'?'Space':name);b.onclick=()=>start(name);
   });
@@ -49,9 +66,9 @@ function show(){
   const q=qs[i];let left=20,done=false,x=null;
   const h=el('header','','');el('span','','Question '+(i+1)+' of '+qs.length,h);const pts=el('span','','⭐ '+score,h);
   const fill=el('i','','',el('div','time',''));fill.style.width='100%';
-  const card=el('div','',q.question);card.id='card';
-  const opts=q.options.map(o=>{const b=el('button','',o);b.onclick=()=>answer(o,b);return b});
-  const rate=el('div','grid','');rate.style.cssText='margin:0;visibility:hidden';
+  const play=el('div','play','');const card=el('div','',q.question,play);card.id='card';const box=el('div','opts','',play);
+  const opts=q.options.map(o=>{const b=el('button','',o,box);b.onclick=()=>answer(o,b);return b});
+  const rate=el('div','grid','');rate.style.cssText='visibility:hidden';
   el('button','','👎 Skip',rate).onclick=()=>next(false);el('button','','👍 More like this',rate).onclick=()=>next(true);
   function answer(o,b){
     done=true;clearInterval(timer);
@@ -70,5 +87,5 @@ addEventListener('message',e=>{
   const a=e.data.args;if(a.reply===seen)return;seen=a.reply;
   if(a.questions.length){qs=a.questions;i=score=right=0;show()}else home(a.error);
 });
-send('componentReady',{apiVersion:1});send('setFrameHeight',{height:670});
+send('componentReady',{apiVersion:1});new ResizeObserver(()=>send('setFrameHeight',{height:document.getElementById('app').offsetHeight})).observe(document.getElementById('app'));
 </script></body></html>
