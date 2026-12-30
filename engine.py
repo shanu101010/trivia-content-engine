@@ -3,7 +3,7 @@ import os
 import random
 from openai import OpenAI
 
-MODEL = os.getenv("LLM_MODEL", "gemini-2.5-flash-lite")
+MODEL = os.getenv("LLM_MODEL", "gemini-2.5-flash")
 BASE = os.getenv("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/")
 
 
@@ -20,7 +20,7 @@ def _client():
 
 
 def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), used=()):
-    """Pulls live trivia questions directly from the Gemini API. No hardcoded fallbacks."""
+    """Pulls live trivia questions directly from the Gemini API."""
     if category == "Mixed Bag":
         scope = (
             "a balanced MIXED BAG for Indian players containing EXACTLY: "
@@ -52,12 +52,16 @@ def generate_round(category, n_questions=8, liked=(), disliked=(), avoid=(), use
         '"answer":str,"angle":str,"topic":str}]}'
     )
 
-    r = _client().chat.completions.create(
-        model=MODEL,
-        response_format={"type": "json_object"},
-        max_tokens=1500,
-        messages=[{"role": "user", "content": prompt}],
-    )
+    try:
+        r = _client().chat.completions.create(
+            model=MODEL,
+            response_format={"type": "json_object"},
+            max_tokens=1500,
+            messages=[{"role": "user", "content": prompt}],
+        )
+    except Exception as e:
+        raise RuntimeError(f"[model={MODEL}, base={BASE}] {e}") from e
+
     data = json.loads(r.choices[0].message.content)
     raw = data.get("questions", []) if isinstance(data, dict) else []
 
