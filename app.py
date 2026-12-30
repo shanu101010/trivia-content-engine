@@ -2,7 +2,7 @@ import random
 from pathlib import Path
 import streamlit as st
 import streamlit.components.v1 as components
-from engine import generate, judge, ANGLES
+from engine import generate_mixed, judge, ANGLES
 
 st.set_page_config(page_title="Swipe trivia", page_icon="🎯", layout="wide")
 st.markdown("""<style>
@@ -25,14 +25,45 @@ if msg and msg["id"] != s.reply:
     s.disliked += msg["disliked"]
     s.qs, s.error = [], ""
     try:
-        fresh = [x for x in ANGLES[msg["topic"]] if x not in s.used]
-        if not fresh:
-            s.used = [x for x in s.used if x not in ANGLES[msg["topic"]]]
-            fresh = ANGLES[msg["topic"]]
-        angle = random.choice(fresh)
-        s.used.append(angle)
-        qs = generate(angle, n=6, liked=s.liked, disliked=s.disliked, avoid=s.asked)
-        s.qs = [q for q, ok in zip(qs, judge(angle, qs)) if ok]
+        # Pick 1 fresh angle from each category for a true mixed bag
+        picks = []
+        for topic_name, angles in ANGLES.items():
+            fresh = [x for x in angles if x not in s.used]
+            if not fresh:
+                s.used = [x for x in s.used if x not in angles]
+                fresh = angles
+            chosen = random.choice(fresh)
+            s.used.append(chosen)
+            picks.append((topic_name, chosen))
+
+        random.shuffle(picks)
+
+        # Generate 2 questions per angle (8 total), judge each against its own source
+        batch = []
+        for topic_name, angle in picks:
+            qs = generate_mixed(angle, n=2, liked=s.liked, disliked=s.disliked, avoid=s.asked)
+            if not qs:
+                continue
+            verdicts = judge(angle, qs)
+            for q, ok in zip(qs, verdicts):
+                if ok:
+                    q["topic"] = topic_name
+                    q["angle"] = angle
+                    batch.append(q)
+
+        # Interleave so no two consecutive questions share a topic
+        by_topic = {}
+        for q in batch:
+            by_topic.setdefault(q["topic"], []).append(q)
+        mixed = []
+        while any(by_topic.values()):
+            keys = list(by_topic.keys())
+            random.shuffle(keys)
+            for k in keys:
+                if by_topic[k]:
+                    mixed.append(by_topic[k].pop(0))
+
+        s.qs = mixed
         s.asked += [q["question"] for q in s.qs]
         if not s.qs:
             s.error = "No question passed the check. Try again."
