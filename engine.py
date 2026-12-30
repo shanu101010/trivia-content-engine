@@ -1,7 +1,8 @@
 import json, os, random, requests
+from functools import lru_cache
 from openai import OpenAI
 
-MODEL = os.getenv("LLM_MODEL", "gemini-3.8-flash")
+MODEL = os.getenv("LLM_MODEL", "gemini-3.5-flash-lite")
 BASE = os.getenv("LLM_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai/")
 
 def ask(prompt):
@@ -13,13 +14,14 @@ def ask(prompt):
         messages=[{"role": "user", "content": prompt}])
     return json.loads(r.choices[0].message.content)
 
+@lru_cache(maxsize=32)
 def source(topic):
     r = requests.get("https://en.wikipedia.org/w/api.php", timeout=20,
         headers={"User-Agent": "trivia-engine/0.1 (student project)"},
         params={"action": "query", "format": "json", "generator": "search",
                 "gsrsearch": topic, "gsrlimit": 1, "prop": "extracts", "explaintext": 1})
     r.raise_for_status()
-    return next(iter(r.json()["query"]["pages"].values()))["extract"][:6000]
+    return next(iter(r.json()["query"]["pages"].values()))["extract"][:4000]
 
 FORMAT = ('Return JSON: {"questions":[{"question":str,"options":[4 strings],'
           '"answer":str (exactly one of the options),"evidence":str}]}')
